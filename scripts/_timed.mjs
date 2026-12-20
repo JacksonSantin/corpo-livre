@@ -1,0 +1,32 @@
+import { chromium } from 'playwright-core';
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, storageState: '/tmp/opencode/state.json' });
+const p = await ctx.newPage();
+const errs = [];
+p.on('pageerror', e => errs.push('PAGEERROR ' + e.message));
+p.on('console', m => { if (m.type() === 'error') errs.push('CONSOLE ' + m.text()); });
+await p.clock.install({ time: new Date('2026-12-20T12:00:00') });
+await p.goto('http://127.0.0.1:4173/', { waitUntil: 'domcontentloaded' });
+await p.clock.runFor(600);
+console.log('player?', await p.locator('.player').count(), 'rest?', await p.locator('.player-rest').count());
+console.log('title', await p.locator('.player-exercise h1').textContent().catch(() => null));
+console.log('timer', await p.locator('.timer-value strong').textContent().catch(() => null));
+await p.screenshot({ path: '/tmp/opencode/t00-timed-start.png' });
+await p.clock.runFor(3200);
+await p.screenshot({ path: '/tmp/opencode/t01-timed-3s.png' });
+console.log('timer after 3s', await p.locator('.timer-value strong').textContent().catch(() => null), 'rest?', await p.locator('.player-rest').count());
+// pause and check it doesn't advance
+await p.getByRole('button', { name: /Pausar cronômetro/ }).click();
+await p.clock.runFor(5000);
+console.log('paused timer', await p.locator('.timer-value strong').textContent().catch(() => null), 'label', await p.locator('.timer-value span').textContent().catch(() => null));
+await p.screenshot({ path: '/tmp/opencode/t02-timed-paused.png' });
+await p.getByRole('button', { name: /Retomar cronômetro/ }).click();
+// run to completion of first set (target likely 30s)
+await p.clock.runFor(30000);
+await p.clock.runFor(1500);
+console.log('after run: rest?', await p.locator('.player-rest').count(), 'work?', await p.locator('.player-work').count(), 'finish?', await p.locator('.player-finish').count());
+const st = await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('corpo-livre-v1')).state; return { idx: s.activeWorkout?.itemIndex, sets: s.activeWorkout?.setsDone }; });
+console.log('state', JSON.stringify(st));
+await p.screenshot({ path: '/tmp/opencode/t03-after-timed.png' });
+console.log('errors', errs);
+await b.close();

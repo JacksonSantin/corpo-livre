@@ -1,0 +1,187 @@
+name: Build & APK
+
+# Gera testes, build web, E2E e APK Android assinado a cada push/PR.
+# Em pushes para main, publica o APK como artifact e como GitHub Release.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  web:
+    name: Testes e build web
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Checagem de tipos e testes unitários
+        run: npm test
+
+      - name: Build de produção (PWA)
+        run: npm run build
+
+      - name: Publicar dist
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-dist
+          path: dist
+          retention-days: 3
+
+  e2e:
+    name: E2E no Chrome (smoke)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Garantir Chrome disponível
+        run: |
+          if [ ! -x /usr/bin/google-chrome ]; then
+            wget -q -O /tmp/google-chrome.deb https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
+            sudo apt-get update -qq && sudo apt-get install -y -qq /tmp/google-chrome.deb
+          fi
+          /usr/bin/google-chrome --version
+
+      - name: Build + fluxo completo (onboarding, player, progresso, perfil)
+        run: npm run build && npm run test:e2e
+
+  android:
+    name: APK Android (release)
+    needs: web
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Baixar build web
+        uses: actions/download-artifact@v4
+        with:
+          name: web-dist
+          path: dist
+
+      - name: JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Android SDK (API 36)
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+
+      - name: Sincronizar projeto Capacitor
+        run: npx cap sync android
+
+      - name: Preparar assinatura de release
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+            echo "Keystore de release carregado."
+          else
+            echo "::warning::Secrets de assinatura ausentes — o APK será assinado com a chave de debug."
+          fi
+
+      - name: Cache do Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Compilar assembleRelease
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/release.keystore
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          ./gradlew assembleRelease --no-daemon --stacktrace \
+            -PversionCode=${{ github.run_number }} \
+            -PversionName=1.0.0
+
+      - name: Conferir e nomear APK
+        id: apk
+        run: |
+          SRC="android/app/build/outputs/apk/release/app-release.apk"
+          test -f "$SRC"
+          BUILD_NUMBER="${{ github.run_number }}"
+          NAME="CorpoLivre-1.0.0-build.${BUILD_NUMBER}.apk"
+          cp "$SRC" "CorpoLivre-1.0.0.apk"
+          cp "$SRC" "$NAME"
+          ls -lh "CorpoLivre-1.0.0.apk" "$NAME"
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$APKSIGNER" verify --print-certs "$SRC" | head -8
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          echo "path=CorpoLivre-1.0.0.apk" >> "$GITHUB_OUTPUT"
+
+      - name: Publicar APK como artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: corpo-livre-apk-build-${{ github.run_number }}
+          path: |
+            CorpoLivre-1.0.0.apk
+            ${{ steps.apk.outputs.name }}
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publicar GitHub Release (push na main)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v1.0.0-build.${{ github.run_number }}"
+          cat > release-notes.md <<EOF
+          ## Corpo Livre 1.0.0 — build ${{ github.run_number }}
+
+          APK de release assinado, pronto para instalar em Android 7.0+ (API 24+).
+
+          - **Arquivo:** \`${{ steps.apk.outputs.name }}\` (também disponível como \`CorpoLivre-1.0.0.apk\`)
+          - **Commit:** ${{ github.sha }}
+          - **Pacote:** \`com.corpolivre.app\`
+          - **Assinatura:** SHA-256 ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+          ### Como instalar
+          1. Baixe o APK no celular.
+          2. Permita "instalar apps de fontes desconhecidas" para o navegador/gerenciador de arquivos.
+          3. Abra o arquivo e conclua a instalação.
+
+          > O app funciona 100% offline; seus dados ficam apenas no aparelho.
+          > Em atualizações futuras, instale por cima mantendo a mesma assinatura para preservar o histórico.
+          EOF
+          gh release create "$TAG" \
+            "CorpoLivre-1.0.0.apk#${{ steps.apk.outputs.name }}#Corpo Livre 1.0.0 (Android APK)" \
+            --title "Corpo Livre 1.0.0 · build ${{ github.run_number }}" \
+            --notes-file release-notes.md \
+            --latest
