@@ -71,7 +71,7 @@ jobs:
 
   android:
     name: APK Android (release)
-    needs: web
+    needs: [web, e2e]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
