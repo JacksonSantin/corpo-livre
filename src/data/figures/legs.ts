@@ -416,11 +416,9 @@ const PISTOL_BOTTOM: StepSpec = {
 };
 
 export const pistolSquat: FigureSpec = {
-  yaw: -28,
-  props: [
-    { center: [0.44, 0.9, 0.44], size: [0.07, 1.8, 0.07] },
-    { center: [0.44, 0.9, -0.44], size: [0.07, 1.8, 0.07] },
-  ],
+  // De perfil, com um só batente ao fundo: a perna estendida aparece inteira em vez de vir para a lente.
+  yaw: -70,
+  props: [{ center: [0.44, 0.9, 0.44], size: [0.07, 1.8, 0.07] }],
   steps: [
     PISTOL_TOP,
     PISTOL_BOTTOM,
