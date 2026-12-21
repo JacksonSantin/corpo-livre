@@ -17,6 +17,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { Humanoid } from '../components/Humanoid';
+import { coverTime } from '../data/animations';
 import { SectionHeader } from '../components/ui';
 import { EXERCISE_MAP } from '../data/exercises';
 import { getNextSession, getPhaseForWeek } from '../lib/plan';
@@ -98,7 +99,7 @@ function SessionCard({
         <div className="session-actions">
           {firstEx && (
             <div className="session-thumb" aria-hidden="true">
-              <Humanoid animation={firstEx.animation} playing={false} scrub={0.4} />
+              <Humanoid animation={firstEx.animation} playing={false} scrub={coverTime(firstEx.animation)} />
             </div>
           )}
           <button

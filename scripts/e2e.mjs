@@ -82,6 +82,35 @@ async function main() {
     const nav = (label) => page.locator(`.bottom-nav button[aria-label="${label}"]`).click();
     const step = (label) => console.log(`• ${label}`);
 
+    // Mock da API de releases do GitHub usada pela seção "Atualizações" do Perfil.
+    let githubCalls = 0;
+    let githubFails = false;
+    await page.route('https://api.github.com/repos/JacksonSantin/corpo-livre/releases/latest', async (route) => {
+      githubCalls += 1;
+      if (githubFails) return route.abort('failed');
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        headers: { 'access-control-allow-origin': '*', 'x-ratelimit-remaining': '50' },
+        body: JSON.stringify({
+          tag_name: 'v1.0.0-build.12',
+          name: 'Corpo Livre 1.0.0 (build 12)',
+          body: 'Novidades:\n- Bonecos 3D com juntas articuladas\n- Atualização dentro do app',
+          draft: false,
+          published_at: '2026-12-20T10:00:00Z',
+          html_url: 'https://github.com/JacksonSantin/corpo-livre/releases/tag/v1.0.0-build.12',
+          assets: [
+            {
+              name: 'CorpoLivre-1.0.0.apk',
+              size: 7000000,
+              browser_download_url:
+                'https://github.com/JacksonSantin/corpo-livre/releases/download/v1.0.0-build.12/CorpoLivre-1.0.0.apk',
+            },
+          ],
+        }),
+      });
+    });
+
     // ── PWA: manifest, service worker e ícones disponíveis ──────────────────
     step('PWA: manifest, service worker e ícones');
     for (const path of ['/manifest.webmanifest', '/sw.js', '/icons/icon-192.png', '/icons/icon-512.png', '/favicon.svg']) {
@@ -249,6 +278,32 @@ async function main() {
     assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'dark');
     const darkBg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
     assert.notEqual(lightBg, darkBg, 'tema claro deve mudar o fundo');
+
+    step('Perfil: seção de atualizações consulta o GitHub e mostra a release mais recente');
+    const updateCard = page.locator('.update-card');
+    await updateCard.scrollIntoViewIfNeeded();
+    await page.locator('.update-tag', { hasText: 'v1.0.0-build.12' }).waitFor();
+    const updateText = await updateCard.innerText();
+    assert.ok(updateText.includes('Corpo Livre 1.0.0'), 'deve mostrar a versão instalada');
+    assert.ok(updateText.includes('Bonecos 3D'), 'deve mostrar as notas da release');
+    assert.ok(updateText.includes('6,7 MB'), 'deve mostrar o tamanho do APK');
+    assert.ok(/No navegador o app se atualiza sozinho/.test(updateText), 'na web deve explicar a atualização automática');
+    assert.ok(!updateText.includes('Baixar e instalar'), 'na web não deve oferecer download do APK');
+    await shot('perfil-atualizacoes-1');
+    const callsBefore = githubCalls;
+    await page.getByRole('button', { name: /Verificar atualizações/ }).click();
+    await page.waitForTimeout(150);
+    assert.ok(githubCalls > callsBefore, 'o botão deve forçar nova consulta ao GitHub');
+    githubFails = true;
+    await page.getByRole('button', { name: /Verificar atualizações/ }).click();
+    await page.locator('.update-card .notice-warn', { hasText: 'Sem conexão com o GitHub' }).waitFor();
+    assert.ok((await updateCard.innerText()).includes('v1.0.0-build.12'), 'deve manter a última versão conhecida');
+    // Falha de rede proposital do mock: não conta como erro do app.
+    for (let i = errors.length - 1; i >= 0; i -= 1) {
+      if (errors[i].includes('net::ERR_FAILED')) errors.splice(i, 1);
+    }
+    githubFails = false;
+    await page.evaluate(() => localStorage.removeItem('corpo-livre-updater-v1'));
 
     step('Perfil: exportar e importar backup JSON');
     await page.getByRole('button', { name: /Exportar meus dados/ }).click();

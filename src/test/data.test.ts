@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { ANIMATIONS } from '../data/animations';
 import { CATEGORY_LABELS, EXERCISES, EXERCISE_MAP, getExercise } from '../data/exercises';
+import { resolvedPoseAt } from '../data/animation-kit';
+import { BODY, solvePose } from '../lib/mannequin';
 
 describe('catálogo de exercícios', () => {
   it('tem 46 exercícios com IDs únicos', () => {
@@ -31,21 +33,39 @@ describe('catálogo de exercícios', () => {
     }
   });
 
-  it('todas as animações têm poses e durações coerentes', () => {
+  it('todas as animações têm poses 3D e durações coerentes', () => {
     for (const [id, def] of Object.entries(ANIMATIONS)) {
       expect(def.poses.length, id).toBeGreaterThanOrEqual(2);
-      if (def.durations) expect(def.durations, id).toHaveLength(def.poses.length);
+      expect(def.poses.length, id).toBe(def.durations.length);
+      for (const d of def.durations) expect(d, id).toBeGreaterThan(0);
       for (const pose of def.poses) {
-        if (def.rig === 'side') {
-          expect(pose, id).toHaveProperty('shoulder');
-          expect(pose, id).toHaveProperty('wrist');
-          expect(pose, id).toHaveProperty('ankle');
-        } else {
-          expect(pose, id).toHaveProperty('chest');
-          expect(pose, id).toHaveProperty('wristL');
-          expect(pose, id).toHaveProperty('kneeR');
+        for (const key of ['hip', 'chest', 'handL', 'handR', 'footL', 'footR'] as const) {
+          expect(pose[key], `${id}.${key}`).toHaveLength(3);
+          for (const n of pose[key]) expect(Number.isFinite(n), `${id}.${key}`).toBe(true);
         }
       }
+    }
+  });
+
+  it('o solver de IK mantém ossos com comprimento fixo e juntas finitas', () => {
+    for (const [id, def] of Object.entries(ANIMATIONS)) {
+      const sk = solvePose(resolvedPoseAt(def, 0.37));
+      const dist = (a: number[], b: number[]) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+      for (const [a, b, len] of [
+        [sk.shoulderL, sk.elbowL, BODY.upperArm],
+        [sk.elbowL, sk.wristL, BODY.forearm],
+        [sk.shoulderR, sk.elbowR, BODY.upperArm],
+        [sk.elbowR, sk.wristR, BODY.forearm],
+        [sk.hipL, sk.kneeL, BODY.thigh],
+        [sk.kneeL, sk.ankleL, BODY.shin],
+        [sk.hipR, sk.kneeR, BODY.thigh],
+        [sk.kneeR, sk.ankleR, BODY.shin],
+        [sk.hip, sk.chest, BODY.torso],
+      ] as const) {
+        expect(dist(a, b), id).toBeCloseTo(len, 2);
+      }
+      expect(sk.head[1], id).toBeLessThan(2.6);
+      expect(sk.kneeL[1], id).toBeGreaterThan(-0.25);
     }
   });
 

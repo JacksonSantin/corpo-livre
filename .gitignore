@@ -22,4 +22,4 @@ keystore.properties
 # Test artifacts
 test-results
 playwright-report
-screenshots
+/screenshots

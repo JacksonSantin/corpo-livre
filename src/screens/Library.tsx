@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { Humanoid } from '../components/Humanoid';
 import { LazyHumanoid, LevelPill, Sheet } from '../components/ui';
+import { coverTime } from '../data/animations';
 import {
   CATEGORY_LABELS,
   EXERCISES,
@@ -358,7 +359,7 @@ export function ExerciseDetailSheet({
                   </span>
                   <span className="variation-body">
                     <span className="variation-thumb">
-                      <Humanoid animation={easier.animation} playing={false} scrub={0.4} />
+                      <Humanoid animation={easier.animation} playing={false} scrub={coverTime(easier.animation)} />
                     </span>
                     <strong>{easier.name}</strong>
                   </span>
@@ -371,7 +372,7 @@ export function ExerciseDetailSheet({
                   </span>
                   <span className="variation-body">
                     <span className="variation-thumb">
-                      <Humanoid animation={harder.animation} playing={false} scrub={0.4} />
+                      <Humanoid animation={harder.animation} playing={false} scrub={coverTime(harder.animation)} />
                     </span>
                     <strong>{harder.name}</strong>
                   </span>

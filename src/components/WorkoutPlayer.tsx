@@ -24,6 +24,7 @@ import confetti from 'canvas-confetti';
 import { Humanoid } from './Humanoid';
 import { Ring, Sheet } from './ui';
 import { EXERCISE_MAP } from '../data/exercises';
+import { coverTime } from '../data/animations';
 import { formatMinutes } from '../lib/labels';
 import { hapticTap, playCue } from '../lib/native';
 import { workoutCalories, workoutXp } from '../lib/stats';
@@ -90,6 +91,8 @@ export function WorkoutPlayer({
   const items = session?.items ?? [];
   const currentItem: PlanItem | undefined = items[itemIndex];
   const currentEx = currentItem ? EXERCISE_MAP[currentItem.exerciseId] : undefined;
+  const nextItem = items[itemIndex + 1];
+  const nextAnim = (nextItem ? EXERCISE_MAP[nextItem.exerciseId]?.animation : undefined) ?? currentEx?.animation ?? 'pushup';
   const setsDone = active?.setsDone ?? [];
   const itemSetsDone = currentItem ? setsDone.filter((s) => s.exerciseId === currentItem.exerciseId).length : 0;
   const targetSeconds = currentItem?.seconds ?? (currentEx?.unit === 'seconds' ? 30 : 0);
@@ -726,9 +729,9 @@ export function WorkoutPlayer({
             <div className="upnext-row">
               <span className="upnext-thumb">
                 <Humanoid
-                  animation={EXERCISE_MAP[items[itemIndex + 1].exerciseId]?.animation ?? currentEx.animation}
+                  animation={nextAnim}
                   playing={false}
-                  scrub={0.4}
+                  scrub={coverTime(nextAnim)}
                 />
               </span>
               <div>

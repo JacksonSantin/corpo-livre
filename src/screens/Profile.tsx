@@ -25,6 +25,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { Sheet, Toggle } from '../components/ui';
+import { UpdatePanel } from '../components/UpdatePanel';
 import {
   FOCUS_LABELS,
   GOAL_LABELS,
@@ -353,6 +354,8 @@ export function ProfileScreen({ onReconfigure }: { onReconfigure: () => void }) 
           )}
         </div>
       </section>
+
+      <UpdatePanel />
 
       <section className="settings-section">
         <div className="section-head">

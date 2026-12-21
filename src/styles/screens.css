@@ -2387,3 +2387,158 @@
   font-size: 10.5px;
   color: var(--faint);
 }
+
+/* Bonecos 3D (canvas com object-fit para não distorcer) */
+.hero-humanoid,
+.player-humanoid,
+.detail-humanoid {
+  object-fit: contain;
+}
+
+.hero-art canvas,
+.compact-thumb canvas,
+.session-thumb canvas,
+.lazy-humanoid canvas,
+.exercise-art canvas,
+.variation-thumb canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+}
+
+.hero-art canvas {
+  position: relative;
+  z-index: 1;
+  max-height: 186px;
+  filter: drop-shadow(0 12px 20px rgba(0, 0, 0, 0.35));
+}
+
+/* ───────────── Atualizações no Perfil ───────────── */
+.update-card {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.update-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.update-icon {
+  color: var(--accent);
+  background: rgba(200, 245, 60, 0.1);
+}
+
+.update-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.update-notice {
+  margin: 0;
+}
+
+.update-release {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.update-release-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.update-tag {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 14px;
+  letter-spacing: -0.01em;
+}
+
+.update-meta {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.update-notes {
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--text-soft);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
+  max-height: 150px;
+  overflow: auto;
+}
+
+.update-notes p {
+  margin: 0 0 4px;
+  white-space: pre-line;
+}
+
+[data-theme='light'] .update-notes {
+  background: rgba(18, 26, 12, 0.04);
+}
+
+.update-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--accent);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.update-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.update-track {
+  height: 8px;
+}
+
+.update-progress-label {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.update-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.update-actions-foot {
+  align-items: center;
+  justify-content: space-between;
+}
+
+.update-btn {
+  flex: 1 1 auto;
+  justify-content: center;
+}
+
+.update-hint {
+  margin: 0;
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: var(--faint);
+}

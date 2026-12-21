@@ -167,6 +167,10 @@ jobs:
 
           APK de release assinado, pronto para instalar em Android 7.0+ (API 24+).
 
+          ### Novidades desta versão
+          - **Bonecos humanoides 3D** com juntas articuladas (cotovelo, joelho, ombro e quadril) e 41 animações de exercícios.
+          - **Atualização dentro do app:** em Perfil › Atualizações o app consulta os releases do GitHub, baixa o APK com progresso, confere a assinatura e abre o instalador do Android.
+
           - **Arquivo:** \`${{ steps.apk.outputs.name }}\` (também disponível como \`CorpoLivre-1.0.0.apk\`)
           - **Commit:** ${{ github.sha }}
           - **Pacote:** \`com.corpolivre.app\`
@@ -177,8 +181,12 @@ jobs:
           2. Permita "instalar apps de fontes desconhecidas" para o navegador/gerenciador de arquivos.
           3. Abra o arquivo e conclua a instalação.
 
-          > O app funciona 100% offline; seus dados ficam apenas no aparelho.
-          > Em atualizações futuras, instale por cima mantendo a mesma assinatura para preservar o histórico.
+          ### Já tem o app instalado?
+          Abra **Perfil › Atualizações › Baixar e instalar**. O app baixa este APK, confere a assinatura e abre o instalador — sem precisar baixar nada manualmente.
+
+          > O treino funciona 100% offline; seus dados ficam apenas no aparelho.
+          > A internet só é usada para consultar o GitHub e baixar o APK quando você toca em atualizar.
+          > Instale sempre por cima mantendo a mesma assinatura para preservar o histórico.
           EOF
           gh release create "$TAG" \
             "CorpoLivre-1.0.0.apk#${{ steps.apk.outputs.name }}#Corpo Livre 1.0.0 (Android APK)" \
