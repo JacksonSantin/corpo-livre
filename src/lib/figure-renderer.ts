@@ -33,6 +33,8 @@ interface Shared {
   THREE: Three;
   renderer: THREE_NS.WebGLRenderer;
   boneGeo: THREE_NS.CylinderGeometry;
+  /** Cilindros cônicos por razão de raios (topo/base), compartilhados entre figuras. */
+  taperGeos: Map<number, THREE_NS.CylinderGeometry>;
   jointGeo: THREE_NS.SphereGeometry;
   boxGeo: THREE_NS.BoxGeometry;
   mats: {
@@ -134,6 +136,7 @@ function createShared(THREE: Three): Shared {
     THREE,
     renderer,
     boneGeo: new THREE.CylinderGeometry(1, 1, 1, 20),
+    taperGeos: new Map(),
     jointGeo: new THREE.SphereGeometry(1, 24, 16),
     boxGeo: new THREE.BoxGeometry(1, 1, 1),
     mats,
@@ -220,7 +223,18 @@ function buildScene(s: Shared, figure: Figure) {
     scene.add(m);
     return m;
   };
-  const bones = BONES.map(() => mesh(s.boneGeo, s.mats.body));
+  const bones = BONES.map((b) => {
+    const ratio = (b.radiusTo ?? b.radius) / b.radius;
+    if (Math.abs(ratio - 1) < 1e-3) return mesh(s.boneGeo, s.mats.body);
+    const key = Math.round(ratio * 1000);
+    let geo = s.taperGeos.get(key);
+    if (!geo) {
+      // topo = ponta `to` (o eixo +y aponta de `from` para `to`), base = `from`.
+      geo = new THREE.CylinderGeometry(ratio, 1, 1, 20);
+      s.taperGeos.set(key, geo);
+    }
+    return mesh(geo, s.mats.body);
+  });
   const joints = {} as Record<Joint, THREE_NS.Mesh>;
   for (const j of JOINTS) {
     joints[j] = mesh(s.jointGeo, s.mats.body);

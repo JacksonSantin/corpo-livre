@@ -25,7 +25,10 @@ export interface Bone {
   from: Joint;
   to: Joint;
   length: number;
+  /** Raio na ponta `from`. */
   radius: number;
+  /** Raio na ponta `to` (osso cônico); omitido = igual a `radius`. */
+  radiusTo?: number;
 }
 
 /** Ossos em ordem topológica (o pai sempre vem antes do filho). */
@@ -35,16 +38,16 @@ export const BONES: readonly Bone[] = [
   { from: 'neck', to: 'head', length: 0.17, radius: 0.045 },
   { from: 'neck', to: 'lShoulder', length: 0.19, radius: 0.06 },
   { from: 'neck', to: 'rShoulder', length: 0.19, radius: 0.06 },
-  { from: 'lShoulder', to: 'lElbow', length: 0.29, radius: 0.05 },
-  { from: 'rShoulder', to: 'rElbow', length: 0.29, radius: 0.05 },
-  { from: 'lElbow', to: 'lHand', length: 0.27, radius: 0.04 },
-  { from: 'rElbow', to: 'rHand', length: 0.27, radius: 0.04 },
+  { from: 'lShoulder', to: 'lElbow', length: 0.29, radius: 0.05, radiusTo: 0.042 },
+  { from: 'rShoulder', to: 'rElbow', length: 0.29, radius: 0.05, radiusTo: 0.042 },
+  { from: 'lElbow', to: 'lHand', length: 0.27, radius: 0.042, radiusTo: 0.036 },
+  { from: 'rElbow', to: 'rHand', length: 0.27, radius: 0.042, radiusTo: 0.036 },
   { from: 'pelvis', to: 'lHip', length: 0.1, radius: 0.085 },
   { from: 'pelvis', to: 'rHip', length: 0.1, radius: 0.085 },
-  { from: 'lHip', to: 'lKnee', length: 0.44, radius: 0.075 },
-  { from: 'rHip', to: 'rKnee', length: 0.44, radius: 0.075 },
-  { from: 'lKnee', to: 'lFoot', length: 0.44, radius: 0.055 },
-  { from: 'rKnee', to: 'rFoot', length: 0.44, radius: 0.055 },
+  { from: 'lHip', to: 'lKnee', length: 0.44, radius: 0.078, radiusTo: 0.056 },
+  { from: 'rHip', to: 'rKnee', length: 0.44, radius: 0.078, radiusTo: 0.056 },
+  { from: 'lKnee', to: 'lFoot', length: 0.44, radius: 0.056, radiusTo: 0.048 },
+  { from: 'rKnee', to: 'rFoot', length: 0.44, radius: 0.056, radiusTo: 0.048 },
 ];
 
 export const SEG = {
@@ -65,9 +68,15 @@ export const FLOOR = 0.05;
 /** Raio da esfera desenhada em cada junta: maior raio dos ossos ligados × 1,04. */
 export function jointRadius(joint: Joint): number {
   if (joint === 'head') return HEAD_RADIUS;
+  // Raio de cada osso exatamente na ponta que toca esta junta: o joelho encaixa na coxa e na
+  // canela sem virar uma bola maior que os dois.
   let r = 0;
-  for (const b of BONES) if (b.from === joint || b.to === joint) r = Math.max(r, b.radius);
-  return r * 1.04;
+  for (const b of BONES) {
+    if (b.from === joint) r = Math.max(r, b.radius);
+    if (b.to === joint) r = Math.max(r, b.radiusTo ?? b.radius);
+  }
+  // O tronco é contínuo: sem folga, para não aparecer um anel na cintura.
+  return joint === 'chest' ? r : r * 1.05;
 }
 
 interface LimbDef {
