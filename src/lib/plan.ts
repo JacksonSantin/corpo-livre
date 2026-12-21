@@ -409,7 +409,7 @@ function prescribe(
     if (ex.id === 'escalador') return { seconds: round5((20 + 20 * progress) * levelF * deloadF) };
     if (ex.id === 'urso-caminhada') return { seconds: round5((15 + 15 * progress) * levelF * deloadF) };
     if (ex.id === 'agachamento-parede') return { seconds: round5((20 + 25 * progress) * levelF * deloadF) };
-    if (ex.id === 'handstand-parede') return { seconds: round5((10 + 30 * progress) * deloadF) };
+    if (ex.id === 'pike-isometrico') return { seconds: round5((15 + 30 * progress) * deloadF) };
 
     const [start, end] = HOLD_TARGETS[profile.goal];
     const factors: Record<string, number> = {
@@ -595,11 +595,8 @@ function resolveRole(role: Role, ctx: ResolveCtx): string | null {
     }
     case 'push-v': {
       if (pushIdx < 3) return null;
-      const handstandOk =
-        pushIdx >= 5 &&
-        (profile.goal === 'forca' || profile.goal === 'habilidades' || profile.goal === 'hipertrofia') &&
-        progress > 0.3;
-      const base = handstandOk ? ['handstand-parede', 'flexao-pike'] : ['flexao-pike'];
+      const pikeHoldOk = pushIdx >= 4 && progress > 0.2;
+      const base = pikeHoldOk ? ['pike-isometrico', 'flexao-pike'] : ['flexao-pike'];
       return pick(rotate(base, week));
     }
     case 'triceps': {

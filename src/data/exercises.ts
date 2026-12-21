@@ -178,7 +178,7 @@ export const EXERCISES: Exercise[] = [
     level: 2,
     muscles: ['Ombros', 'Tríceps'],
     secondary: ['Peitoral superior', 'Core'],
-    description: 'Flexão em formato de V invertido que transfere o esforço para os ombros. É o caminho natural para o handstand.',
+    description: 'Flexão em formato de V invertido que transfere o esforço para os ombros. Prepara os ombros para flexões mais difíceis e para o pike isométrico.',
     steps: [
       'A partir da prancha alta, caminhe com os pés em direção às mãos e eleve o quadril, formando um V invertido.',
       'Mantenha as pernas o mais estendidas possível e o olhar entre as mãos.',
@@ -191,25 +191,26 @@ export const EXERCISES: Exercise[] = [
     support: 'Chão',
   },
   {
-    id: 'handstand-parede',
-    name: 'Parada de mãos na parede',
+    id: 'pike-isometrico',
+    name: 'Pike isométrico',
     category: 'empurrar',
     unit: 'seconds',
-    level: 3,
+    level: 2,
     muscles: ['Ombros', 'Tríceps', 'Core'],
-    secondary: ['Costas', 'Glúteos'],
-    description: 'Isometria invertida com apoio da parede. Constrói força de ombros, consciência corporal e confiança para o handstand livre.',
+    secondary: ['Costas', 'Posteriores de coxa'],
+    description:
+      'Isometria em V invertido com os pés no chão. Constrói força e estabilidade de ombros com risco baixo: sem ficar de cabeça para baixo e sem depender de parede.',
     steps: [
-      'Fique de costas para a parede e apoie as mãos no chão a cerca de um palmo dela.',
-      'Coloque um pé na parede e suba o outro, caminhando com as mãos para perto até ficar de cabeça para baixo.',
-      'Estenda o corpo, contraia glúteos e abdômen e empurre o chão com os ombros (orelhas longe dos ombros).',
-      'Saia com controle: desça um pé de cada vez, sem cair de uma vez.',
+      'Apoie mãos e pés no chão, com as mãos um pouco mais afastadas que os ombros.',
+      'Leve o quadril para cima e para trás até formar um V invertido, com pernas e braços estendidos.',
+      'Empurre o chão com as mãos, afastando as orelhas dos ombros, e mantenha o abdômen firme.',
+      'Respire normalmente, mantenha o tempo e volte à prancha com controle.',
     ],
-    tips: ['Comece com 10–15 s e aumente aos poucos.', 'Use um colchão ou tapete e tenha alguém por perto nas primeiras tentativas.'],
-    mistakes: ['Arquear a lombar.', 'Olhar para o chão e perder o alinhamento do pescoço.'],
-    met: 4.0,
+    tips: ['Comece com 10–15 s e aumente aos poucos.', 'Flexione levemente os joelhos se os posteriores de coxa estiverem curtos.'],
+    mistakes: ['Deixar o peito cair e os ombros encolherem.', 'Travar os cotovelos para trás.'],
+    met: 3.5,
     contraindications: ['ombros', 'punhos'],
-    support: 'Parede + colchonete',
+    support: 'Chão',
   },
 
   // ───────────── PERNAS ─────────────
@@ -990,8 +991,13 @@ export const EXERCISE_MAP: Record<string, Exercise> = Object.fromEntries(
   EXERCISES.map((exercise) => [exercise.id, exercise]),
 );
 
+/** Ids que já existiram e foram substituídos: planos e históricos antigos continuam abrindo. */
+export const LEGACY_EXERCISE_IDS: Record<string, string> = {
+  'handstand-parede': 'pike-isometrico',
+};
+
 export function getExercise(id: string): Exercise {
-  const exercise = EXERCISE_MAP[id];
+  const exercise = EXERCISE_MAP[LEGACY_EXERCISE_IDS[id] ?? id];
   if (!exercise) throw new Error(`Exercício não encontrado: ${id}`);
   return exercise;
 }

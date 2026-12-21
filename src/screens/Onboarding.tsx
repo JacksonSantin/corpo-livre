@@ -256,7 +256,7 @@ export function Onboarding({ initial, mode, onComplete, onCancel }: OnboardingPr
           <div className="hero-orb hero-orb-1" aria-hidden="true" />
           <div className="hero-orb hero-orb-2" aria-hidden="true" />
           <div className="hero-pedestal" aria-hidden="true" />
-          <ExerciseFigure figure={figureFor('handstand-parede')} name="Parada de mãos na parede" className="hero-humanoid" captions={false} />
+          <ExerciseFigure figure={figureFor('pike-isometrico')} name="Pike isométrico" className="hero-humanoid" captions={false} />
           <div className="hero-float hero-float-1">
             <Zap size={14} /> Sem academia
           </div>

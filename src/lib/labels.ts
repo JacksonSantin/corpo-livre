@@ -5,7 +5,7 @@ export const GOAL_OPTIONS: { id: Goal; label: string; tagline: string }[] = [
   { id: 'hipertrofia', label: 'Ganhar músculos', tagline: 'Definição e força com volume' },
   { id: 'forca', label: 'Ganhar força', tagline: 'Dominar movimentos difíceis' },
   { id: 'resistencia', label: 'Resistência', tagline: 'Aguentar mais tempo e recuperar rápido' },
-  { id: 'habilidades', label: 'Habilidades', tagline: 'Rumo ao handstand e pistol' },
+  { id: 'habilidades', label: 'Habilidades', tagline: 'Rumo ao pistol e ao controle do corpo' },
   { id: 'saude', label: 'Saúde & postura', tagline: 'Movimento diário e corpo mais leve' },
 ];
 
@@ -23,7 +23,7 @@ export const GOAL_OUTCOMES: Record<Goal, string> = {
   resistencia:
     'Circuitos com descansos curtos e mais repetições para aumentar fôlego, recuperação e capacidade de sustentar o esforço.',
   habilidades:
-    'Base de força, mobilidade e controle corporal para evoluir para handstand, hollow e pistol squat.',
+    'Base de força, mobilidade e controle corporal para evoluir para hollow hold, flexões avançadas e pistol squat.',
   saude:
     'Força funcional com foco em postura, mobilidade e consistência para você se movimentar melhor todos os dias.',
 };

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CATEGORY_LABELS, EXERCISES, EXERCISE_MAP, getExercise } from '../data/exercises';
-import { hasFigure } from '../data/figures';
+import { figureFor, hasFigure } from '../data/figures';
 
 describe('catálogo de exercícios', () => {
   it('tem 46 exercícios com IDs únicos', () => {
@@ -34,5 +34,11 @@ describe('catálogo de exercícios', () => {
   it('getExercise devolve o exercício ou lança erro para ID inválido', () => {
     expect(getExercise('flexao')?.name).toBe('Flexão tradicional');
     expect(() => getExercise('nao-existe')).toThrow();
+  });
+
+  it('o id antigo da parada de mãos continua abrindo planos e históricos salvos', () => {
+    expect(getExercise('handstand-parede').id).toBe('pike-isometrico');
+    expect(hasFigure('handstand-parede')).toBe(true);
+    expect(figureFor('handstand-parede')).toBe(figureFor('pike-isometrico'));
   });
 });

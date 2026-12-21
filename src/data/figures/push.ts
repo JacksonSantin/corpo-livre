@@ -1,5 +1,5 @@
 // Figuras: empurrar.
-import { FLOOR, SEG, type BodySpec, type FigureSpec, type Joint, type LimbFK, type StepSpec } from '../../lib/body';
+import { FLOOR, SEG, type BodySpec, type FigureSpec, type Joint, type StepSpec } from '../../lib/body';
 import { floor, mirrorStep, reach, straight } from './kit';
 
 const LEG = SEG.thigh + SEG.shin;
@@ -241,40 +241,23 @@ export const pikePushup: FigureSpec = {
   ],
 };
 
-// ───────────── parada de mãos na parede ─────────────
-// De costas para a parede (atrás, em -x), de cabeça para baixo, peito virado para +x.
-const HS_WALL_X = -0.33;
-const hsBase: BodySpec = {
-  pelvis: [-0.075, 0.05 + 0.56 + 0.54 * Math.cos((8 * Math.PI) / 180), 0],
-  trunk: [8, 0],
-  roll: 180,
-  head: [0, 0],
-  lArm: reach(floor(0.02, 0.2), [90, 0]),
-  rArm: reach(floor(0.02, -0.2), [90, 0]),
-};
-const LEG_UP_L: LimbFK = straight([172, 178]);
-const LEG_UP_R: LimbFK = straight([172, -178]);
-
-const HS_HALF: StepSpec = {
-  body: { ...hsBase, lLeg: LEG_UP_L, rLeg: { upper: [112, 0], lower: [25, 0] } },
-  active: SHOULDERS,
-  caption: 'Mãos a um palmo da parede: suba um pé de cada vez até ficar de cabeça para baixo.',
-  moveMs: 1100,
-  holdMs: 400,
-};
-
-export const wallHandstand: FigureSpec = {
-  props: [{ center: [HS_WALL_X, 1.2, 0], size: [0.12, 2.4, 1.4] }],
-  yaw: -60,
+// ───────────── pike isométrico ─────────────
+export const pikeHold: FigureSpec = {
+  yaw: -75,
   steps: [
-    HS_HALF,
     {
-      body: { ...hsBase, lLeg: LEG_UP_L, rLeg: LEG_UP_R },
-      active: [...SHOULDERS, 'chest', 'pelvis'],
-      caption: 'Corpo estendido: glúteos e abdômen firmes, empurre o chão com os ombros.',
-      moveMs: 1000,
-      holdMs: 2600,
+      body: { pelvis: [-0.78, 0.83, 0], trunk: [45, 0], ...pikeLegs(), ...handsFloor(0, 0.24, [100, 180]) },
+      active: SHOULDERS,
+      caption: 'Quadril alto em V invertido, pernas e braços estendidos, mãos firmes no chão.',
+      moveMs: 900,
+      holdMs: 900,
     },
-    { ...HS_HALF, caption: 'Para sair, desça um pé de cada vez, com controle.' },
+    {
+      body: { pelvis: [-0.74, 0.84, 0], trunk: [45, 0], ...pikeLegs(), ...handsFloor(0, 0.24, [100, 180]) },
+      active: [...SHOULDERS, 'chest'],
+      caption: 'Empurre o chão afastando as orelhas dos ombros; respire e mantenha.',
+      moveMs: 700,
+      holdMs: 2200,
+    },
   ],
 };

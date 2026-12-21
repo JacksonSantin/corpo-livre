@@ -156,7 +156,7 @@ export function HomeScreen({
           ? 'Seu primeiro treino começa agora.'
           : 'Bora manter a constância hoje.';
 
-  const heroId = activeSession ? 'agachamento' : next ? 'flexao' : 'handstand-parede';
+  const heroId = activeSession ? 'agachamento' : next ? 'flexao' : 'pike-isometrico';
 
   return (
     <div className="screen home-screen">
