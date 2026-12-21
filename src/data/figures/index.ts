@@ -1,5 +1,4 @@
 // Catálogo de figuras 3D, uma por exercício (chave = id do exercício).
-import { LEGACY_EXERCISE_IDS } from '../exercises';
 import { makeFigure, type Figure, type FigureSpec } from '../../lib/body';
 import * as push from './push';
 import * as legs from './legs';
@@ -67,8 +66,7 @@ const cache = new Map<string, Figure>();
 export const FIGURE_IDS = Object.keys(SPECS);
 
 /** Figura resolvida (poses, câmera) de um exercício. Resolvida sob demanda e memorizada. */
-export function figureFor(rawId: string): Figure {
-  const id = LEGACY_EXERCISE_IDS[rawId] ?? rawId;
+export function figureFor(id: string): Figure {
   let fig = cache.get(id);
   if (!fig) {
     const spec = SPECS[id];
@@ -80,5 +78,5 @@ export function figureFor(rawId: string): Figure {
 }
 
 export function hasFigure(id: string): boolean {
-  return (LEGACY_EXERCISE_IDS[id] ?? id) in SPECS;
+  return id in SPECS;
 }

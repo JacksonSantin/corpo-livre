@@ -217,4 +217,12 @@ describe('store do app', () => {
     useAppStore.getState().updateTrainingDays([3]);
     expect(useAppStore.getState().plan).toBe(before);
   });
+
+  it('replaceData (importar backup) migra o id antigo da parada de mãos', () => {
+    useAppStore.getState().completeOnboarding(profile);
+    const plan = JSON.parse(JSON.stringify(useAppStore.getState().plan));
+    plan.sessions[0].items[0].exerciseId = 'handstand-parede';
+    useAppStore.getState().replaceData({ plan });
+    expect(useAppStore.getState().plan!.sessions[0].items[0].exerciseId).toBe('pike-isometrico');
+  });
 });

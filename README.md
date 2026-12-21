@@ -92,7 +92,7 @@ Requisitos: Node 24+ e npm.
 ```bash
 npm install
 npm run dev          # app web em http://localhost:5173
-npm test             # 69 testes unitários (Vitest)
+npm test             # 70 testes unitários (Vitest)
 npm run build        # tsc --noEmit + build de produção em dist/
 npm run preview      # serve o build em http://localhost:4173
 ```

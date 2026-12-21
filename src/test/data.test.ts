@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CATEGORY_LABELS, EXERCISES, EXERCISE_MAP, getExercise } from '../data/exercises';
-import { figureFor, hasFigure } from '../data/figures';
+import { CATEGORY_LABELS, EXERCISES, EXERCISE_MAP, getExercise, migrateLegacyIds } from '../data/exercises';
+import { hasFigure } from '../data/figures';
 
 describe('catálogo de exercícios', () => {
   it('tem 47 exercícios com IDs únicos', () => {
@@ -36,9 +36,15 @@ describe('catálogo de exercícios', () => {
     expect(() => getExercise('nao-existe')).toThrow();
   });
 
-  it('o id antigo da parada de mãos continua abrindo planos e históricos salvos', () => {
-    expect(getExercise('handstand-parede').id).toBe('pike-isometrico');
-    expect(hasFigure('handstand-parede')).toBe(true);
-    expect(figureFor('handstand-parede')).toBe(figureFor('pike-isometrico'));
+  it('migrateLegacyIds troca o id antigo da parada de mãos em plano, histórico e treino ativo', () => {
+    const old = {
+      plan: { sessions: [{ items: [{ exerciseId: 'handstand-parede' }, { exerciseId: 'flexao' }] }] },
+      logs: [{ exercises: [{ exerciseId: 'handstand-parede', sets: [] }] }],
+      activeWorkout: { setsDone: [{ exerciseId: 'handstand-parede' }] },
+    };
+    const next = migrateLegacyIds(old);
+    expect(JSON.stringify(next)).not.toContain('handstand-parede');
+    expect(next.plan.sessions[0].items.map((i) => i.exerciseId)).toEqual(['pike-isometrico', 'flexao']);
+    expect(getExercise(next.logs[0].exercises[0].exerciseId).name).toBe('Pike isométrico');
   });
 });

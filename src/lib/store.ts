@@ -8,6 +8,7 @@ import type {
   WeightEntry,
   WorkoutLog,
 } from '../types';
+import { migrateLegacyIds } from '../data/exercises';
 import { generatePlan, sanitizeTrainingDays } from './plan';
 import { dateKey } from './labels';
 
@@ -141,7 +142,8 @@ export const useAppStore = create<AppStore>()(
       updateActiveWorkout: (patch) =>
         set((state) => (state.activeWorkout ? { activeWorkout: { ...state.activeWorkout, ...patch } } : {})),
       clearActiveWorkout: () => set({ activeWorkout: null }),
-      replaceData: (data) =>
+      replaceData: (raw) => {
+        const data = migrateLegacyIds(raw);
         set((state) => ({
           profile: data.profile ?? state.profile,
           plan: data.plan ?? state.plan,
@@ -149,12 +151,14 @@ export const useAppStore = create<AppStore>()(
           weights: Array.isArray(data.weights) ? data.weights : state.weights,
           settings: { ...DEFAULT_SETTINGS, ...(data.settings ?? state.settings) },
           activeWorkout: null,
-        })),
+        }));
+      },
       resetAll: () => set({ ...EMPTY_DATA, settings: { ...DEFAULT_SETTINGS } }),
     }),
     {
       name: 'corpo-livre-v1',
       storage: createJSONStorage(() => localStorage),
+      merge: (persisted, current) => ({ ...current, ...migrateLegacyIds(persisted as Partial<AppStore>) }),
       partialize: (state) => ({
         profile: state.profile,
         plan: state.plan,

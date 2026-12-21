@@ -1722,3 +1722,14 @@ svg {
   color: var(--amber);
   font-weight: 600;
 }
+
+@media (max-width: 360px) {
+  /* 7 botões em ~280px: menos espaço entre eles para o toque não ficar apertado. */
+  .weekday-grid {
+    gap: 3px;
+  }
+  .weekday-btn {
+    font-size: 12px;
+    border-radius: 14px;
+  }
+}

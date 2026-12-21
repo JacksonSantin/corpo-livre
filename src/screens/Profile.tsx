@@ -52,6 +52,7 @@ export function ProfileScreen({ onReconfigure }: { onReconfigure: () => void }) 
 
   const [sheet, setSheet] = useState<'export' | 'import' | 'reset' | 'days' | null>(null);
   const updateTrainingDays = useAppStore((s) => s.updateTrainingDays);
+  const hasActiveWorkout = useAppStore((s) => s.activeWorkout !== null);
   const [dayDraft, setDayDraft] = useState<number[]>([]);
   const [exportText, setExportText] = useState('');
   const [importText, setImportText] = useState('');
@@ -460,7 +461,7 @@ export function ProfileScreen({ onReconfigure }: { onReconfigure: () => void }) 
             <div className="notice notice-soft">
               <Info size={16} />
               <span>
-                Mudar de {plan.trainingDays.length} para {dayDraft.length} dias por semana gera um novo plano. Seu histórico é mantido.
+                Mudar de {plan.trainingDays.length} para {dayDraft.length} dias por semana gera um novo plano. Seu histórico é mantido.{hasActiveWorkout ? ' O treino em andamento será descartado.' : ''}
               </span>
             </div>
           )}

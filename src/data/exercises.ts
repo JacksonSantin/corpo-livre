@@ -1013,13 +1013,23 @@ export const EXERCISE_MAP: Record<string, Exercise> = Object.fromEntries(
   EXERCISES.map((exercise) => [exercise.id, exercise]),
 );
 
-/** Ids que já existiram e foram substituídos: planos e históricos antigos continuam abrindo. */
-export const LEGACY_EXERCISE_IDS: Record<string, string> = {
+/** Ids que já existiram e foram substituídos por outro exercício. */
+const LEGACY_EXERCISE_IDS: Record<string, string> = {
   'handstand-parede': 'pike-isometrico',
 };
 
+/**
+ * Troca os ids antigos pelos atuais em dados salvos ou importados (plano, histórico, treino ativo).
+ * O app lê `EXERCISE_MAP[id]` em vários lugares: sem isto, um plano antigo deixaria o player em branco.
+ */
+export function migrateLegacyIds<T>(data: T): T {
+  let json = JSON.stringify(data);
+  for (const [old, current] of Object.entries(LEGACY_EXERCISE_IDS)) json = json.split(`"${old}"`).join(`"${current}"`);
+  return JSON.parse(json);
+}
+
 export function getExercise(id: string): Exercise {
-  const exercise = EXERCISE_MAP[LEGACY_EXERCISE_IDS[id] ?? id];
+  const exercise = EXERCISE_MAP[id];
   if (!exercise) throw new Error(`Exercício não encontrado: ${id}`);
   return exercise;
 }
