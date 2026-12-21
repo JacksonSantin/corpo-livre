@@ -1,0 +1,598 @@
+/* ───────────── Perfil ───────────── */
+.profile-screen .page-mark {
+  width: 44px;
+  height: 44px;
+  border-radius: 15px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--accent);
+  background: var(--glass-2);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow-1), var(--glass-highlight);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+
+/* Tons dos ícones das linhas de configuração e ação. */
+.setting-icon.tone-accent,
+.action-icon.tone-accent {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.setting-icon.tone-indigo,
+.action-icon.tone-indigo {
+  background: var(--indigo-soft);
+  color: var(--indigo);
+}
+.setting-icon.tone-mint,
+.action-icon.tone-mint {
+  background: var(--mint-soft);
+  color: var(--mint);
+}
+.setting-icon.tone-amber,
+.action-icon.tone-amber {
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+
+/* Cartão do perfil */
+.profile-card {
+  padding: 18px;
+}
+
+.profile-top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  position: relative;
+  z-index: 1;
+}
+
+.profile-avatar {
+  position: relative;
+  width: 66px;
+  height: 66px;
+  border-radius: 22px;
+  background: var(--grad-primary);
+  color: var(--accent-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 800;
+  flex-shrink: 0;
+  box-shadow: 0 14px 30px -10px var(--accent-glow), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  animation: popIn 0.6s var(--ease-out) both;
+}
+
+/* Anel de vidro em volta do avatar. */
+.profile-avatar::after {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  border-radius: 26px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  pointer-events: none;
+}
+
+.profile-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.profile-copy h2 {
+  font-size: 25px;
+  color: var(--text);
+  line-height: 1.05;
+}
+
+.profile-copy p {
+  margin: 5px 0 9px;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.profile-xp {
+  position: relative;
+  z-index: 1;
+  margin-top: 16px;
+}
+
+.profile-xp-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 7px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.profile-xp-head span:first-child {
+  font-family: var(--font-display);
+  font-size: 13px;
+  color: var(--text);
+}
+
+.profile-xp-track {
+  height: 8px;
+}
+
+.profile-facts {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.profile-facts > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding: 10px;
+  border-radius: 14px;
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+}
+
+.profile-facts span {
+  font-size: 9px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--faint);
+}
+
+.profile-facts strong {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--text);
+}
+
+.profile-limitations {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.22);
+  color: var(--text-soft);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.profile-limitations svg {
+  color: var(--mint);
+  margin-top: 1px;
+}
+
+.profile-limitations strong {
+  color: var(--text);
+}
+
+/* IMC */
+.profile-bmi {
+  margin: 0;
+  padding: 16px;
+}
+
+.profile-bmi > p {
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--text-soft);
+}
+
+.bmi-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.bmi-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--indigo-soft);
+  color: var(--indigo);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.bmi-top > div {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 9px;
+}
+
+.bmi-top .eyebrow {
+  width: 100%;
+}
+
+.bmi-value {
+  font-family: var(--font-display);
+  font-size: 28px;
+  letter-spacing: -0.03em;
+  color: var(--text);
+  line-height: 1;
+}
+
+.profile-bmi .bmi-tag {
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--mint);
+  background: var(--mint-soft);
+}
+
+.profile-bmi-scale {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  height: 8px;
+  margin-top: 16px;
+}
+
+.profile-bmi-scale span {
+  border-radius: 999px;
+  opacity: 0.9;
+}
+
+.profile-bmi-scale .seg-1 {
+  background: var(--grad-cool);
+}
+
+.profile-bmi-scale .seg-2 {
+  background: var(--grad-mint);
+}
+
+.profile-bmi-scale .seg-3 {
+  background: var(--grad-amber);
+}
+
+.profile-bmi-scale .seg-4 {
+  background: linear-gradient(135deg, var(--rose), var(--danger));
+}
+
+.profile-bmi-scale i {
+  position: absolute;
+  top: -5px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--text);
+  border: 4px solid var(--bg);
+  transform: translateX(-50%);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  animation: popIn 0.6s var(--ease-out) 0.2s both;
+}
+
+.profile-bmi-legend {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin-top: 8px;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--faint);
+  text-align: center;
+}
+
+.profile-bmi-legend span:first-child {
+  text-align: left;
+}
+
+.profile-bmi-legend span:last-child {
+  text-align: right;
+}
+
+/* Linhas de ação e de configuração */
+.action-card {
+  padding: 4px 6px;
+}
+
+.action-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 10px;
+  border-radius: 16px;
+  text-align: left;
+  position: relative;
+  transition: background 0.2s ease, transform 0.15s var(--ease-out);
+}
+
+button.action-row:active {
+  background: var(--glass-2);
+  transform: scale(0.985);
+}
+
+.action-row + .action-row::before,
+.setting-row + .setting-row::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 58px;
+  right: 10px;
+  height: 1px;
+  background: var(--line);
+}
+
+.action-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.action-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.action-copy strong {
+  font-size: 13.5px;
+  font-weight: 800;
+}
+
+.action-copy > span {
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.action-row > svg:last-child {
+  transition: transform 0.2s var(--ease-out);
+}
+
+button.action-row:hover > svg:last-child {
+  transform: translateX(2px);
+}
+
+.action-row-danger .action-icon {
+  background: var(--rose-soft);
+  color: var(--danger);
+}
+
+.action-row-danger .action-copy strong {
+  color: var(--danger);
+}
+
+.settings-section {
+  display: flex;
+  flex-direction: column;
+}
+
+.settings-section .section-head {
+  margin-bottom: 10px;
+  padding: 0 2px;
+}
+
+.settings-section .section-head > svg {
+  color: var(--faint);
+}
+
+.settings-card {
+  padding: 4px 6px;
+}
+
+.setting-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 62px;
+  padding: 11px 10px;
+}
+
+.setting-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: var(--glass-2);
+  color: var(--text-soft);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.setting-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.setting-copy strong {
+  font-size: 13.5px;
+  font-weight: 800;
+}
+
+.setting-copy > span {
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.setting-row-time {
+  flex-wrap: wrap;
+  animation: riseIn 0.35s var(--ease-out) both;
+}
+
+.about-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 6px 0 10px;
+  text-align: center;
+  font-size: 11px;
+  color: var(--faint);
+}
+
+.about-foot span:first-child {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+}
+
+/* ───────────── Atualizações no Perfil ───────────── */
+.update-card {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.update-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.update-icon {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.update-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.update-status svg {
+  color: var(--accent);
+}
+
+.update-notice {
+  margin: 0;
+}
+
+.update-release {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 16px;
+  background: var(--glass-2);
+  border: 1px solid var(--glass-border);
+}
+
+.update-release-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.update-tag {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 15px;
+  letter-spacing: -0.01em;
+}
+
+.update-meta {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.update-notes {
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--text-soft);
+  background: var(--glass);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
+  max-height: 150px;
+  overflow: auto;
+}
+
+.update-notes p {
+  margin: 0 0 4px;
+  white-space: pre-line;
+}
+
+.update-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--accent);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.update-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.update-track {
+  height: 8px;
+}
+
+.update-progress-label {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.update-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.update-actions-foot {
+  align-items: center;
+  justify-content: space-between;
+}
+
+.update-btn {
+  flex: 1 1 auto;
+  justify-content: center;
+}
+
+.update-hint {
+  margin: 0;
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: var(--faint);
+}

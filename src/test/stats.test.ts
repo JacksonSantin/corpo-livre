@@ -9,6 +9,9 @@ import {
   personalRecords,
   streakInfo,
   totalSetsInLog,
+  trainingTotals,
+  muscleVolume,
+  weeklySeries,
   weekActivity,
   weeklyXp,
   workoutCalories,
@@ -245,5 +248,46 @@ describe('estatísticas', () => {
     expect(DEFAULT_SETTINGS.sound).toBe(true);
     expect(DEFAULT_SETTINGS.reminderTime).toMatch(/^\d{2}:\d{2}$/);
     expect(typeof DEFAULT_SETTINGS.autoAdvance).toBe('boolean');
+  });
+});
+
+describe('séries para os gráficos de evolução', () => {
+  // Quarta-feira, 16/12/2026, meio-dia.
+  const now = new Date(2026, 11, 16, 12, 0, 0);
+
+  it('weeklySeries agrupa por semana (segunda a domingo) e termina na semana atual', () => {
+    const logs = [
+      makeLog('a', new Date(2026, 11, 14, 8)), // segunda desta semana
+      makeLog('b', new Date(2026, 11, 13, 20)), // domingo da semana anterior
+      makeLog('c', new Date(2026, 11, 7, 9), { durationSeconds: 600 }),
+      makeLog('old', new Date(2026, 9, 1, 9)), // fora da janela
+    ];
+    const weeks = weeklySeries(logs, 4, now);
+    expect(weeks).toHaveLength(4);
+    expect(weeks[3].key).toBe('2026-12-14');
+    expect(weeks[3].label).toBe('14/12');
+    expect(weeks.map((w) => w.workouts)).toEqual([0, 0, 2, 1]);
+    expect(weeks[2].minutes).toBe(40);
+    expect(weeks[3].sets).toBe(3);
+    expect(weeklySeries([], 3, now).every((w) => w.workouts === 0 && w.minutes === 0)).toBe(true);
+  });
+
+  it('muscleVolume compara o período atual com o anterior', () => {
+    const logs = [
+      makeLog('a', new Date(2026, 11, 10)),
+      makeLog('b', new Date(2026, 10, 1), { exercises: [{ exerciseId: 'flexao', sets: [{ reps: 8 }] }] }),
+      makeLog('fora', new Date(2026, 5, 1)),
+    ];
+    const vol = muscleVolume(logs, 28, now);
+    const peitoral = vol.find((m) => m.muscle === 'Peitoral');
+    expect(peitoral).toEqual({ muscle: 'Peitoral', sets: 2, previous: 1 });
+    expect(vol[0].sets).toBeGreaterThanOrEqual(vol[vol.length - 1].sets);
+    expect(muscleVolume([], 28, now)).toEqual([]);
+  });
+
+  it('trainingTotals soma séries, repetições, segundos e exercícios distintos', () => {
+    const t = trainingTotals([makeLog('a', now), makeLog('b', now)]);
+    expect(t).toEqual({ workouts: 2, minutes: 60, sets: 6, reps: 44, holdSeconds: 90, uniqueExercises: 2 });
+    expect(trainingTotals([]).sets).toBe(0);
   });
 });

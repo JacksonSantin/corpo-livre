@@ -27,14 +27,15 @@ O **Corpo Livre** monta um plano de calistenia sob medida para o seu objetivo, c
 
 ## Funcionalidades
 
+- **Identidade visual "Ember & Indigo"** — glassmorphism sobre uma aurora estática: obsidiana, brasa (energia) e índigo (disciplina), vidro em três níveis (cards, superfícies elevadas, navegação/sheets), barra de navegação flutuante, microinterações (toque, progresso, conclusão de série, celebração) e temas escuro/claro com contraste AA. Movimento respeita `prefers-reduced-motion` e a opção "Animações reduzidas". Detalhes em [`docs/design-system.md`](docs/design-system.md).
 - **Onboarding em 5 etapas** — objetivo (emagrecer, ganhar músculo, força, resistência, saúde, habilidades como barra/mão no chão), dados corporais, nível, autoavaliação (flexões, agachamentos, prancha), rotina (dias/semana, minutos por sessão, semanas), foco muscular e limitações (joelhos, ombros, lombar, punhos).
 - **Plano personalizado e determinístico** — 4 fases com periodização (Adaptação → Construção → Intensificação → Reta final/teste), deload a cada 4 semanas, volume e descanso ajustados ao objetivo, nível e avaliação, sempre com IDs únicos por sessão e progressões adequadas às limitações.
 - **46 exercícios sem equipamento** — só chão, parede e, em poucos casos, um apoio doméstico firme (sofá, cama, cadeira). Cada exercício traz descrição, execução passo a passo, erros comuns, dicas, músculos trabalhados, variações mais fácil/mais difícil e contraindicações.
-- **Bonecos humanoides 3D animados** — 41 animações próprias em Three.js/WebGL (empurrar, pernas, core, cardio e mobilidade) com esqueleto de comprimentos fixos, IK de dois ossos para cotovelos e joelhos, câmera enquadrada automaticamente por exercício, sombras e juntas destacadas. Um único contexto WebGL é compartilhado por todos os cards (limite de ~30 fps, pausa fora da tela, pose de capa no meio do movimento, `prefers-reduced-motion` respeitado e fallback vetorial 2D quando o WebGL não está disponível).
+- **Bonecos humanoides 3D animados** — uma figura própria para cada um dos 46 exercícios (lados esquerdo e direito nos unilaterais), descrita por ângulos (`BodySpec`): esqueleto de 16 juntas com comprimentos fixos, IK analítico de dois ossos, pés/mãos plantados, interpolação por slerp de cada osso e legenda que acompanha cada passo do movimento. Músculos trabalhados em destaque, objetos de apoio (parede, sofá, cadeira), sombras e câmera enquadrada automaticamente; arraste para girar. Um único `WebGLRenderer` é compartilhado por todos os bonecos da página, o three.js é carregado sob demanda, a animação pausa fora da tela, `prefers-reduced-motion`/animações reduzidas mostram o passo principal parado e, sem WebGL, aparecem só os passos em texto.
 - **Atualização dentro do app (Android)** — na seção **Atualizações** do Perfil o app consulta a última release do GitHub, compara o build com o instalado e, com um toque, baixa o APK com progresso, confere a assinatura e abre o instalador do Android. A permissão de "instalar apps desconhecidos" é solicitada na hora e o download é retomado do cache. Na web (PWA) a atualização é automática pelo navegador.
-- **Player de treino em tela cheia** — cronômetro geral com pausa/retomada, séries por exercício, stepper de repetições, contagem automática e regressiva para exercícios por tempo (com pausa e conclusão antecipada registrando o tempo real), descanso com ±15 s e pular, pular exercício, bipes de áudio (Web Audio) e vibração/hápticos no Android.
+- **Player de treino em tela cheia** — cronômetro geral com pausa/retomada, progresso por exercício, navegação para o exercício anterior e para o próximo, séries por exercício, stepper de repetições, contagem automática e regressiva para exercícios por tempo (com pausa e conclusão antecipada registrando o tempo real), descanso com ±15 s e pular, pular exercício, bipes de áudio (Web Audio) e vibração/hápticos no Android.
 - **Registro e celebração** — resumo do treino com dificuldade, anotação, XP, calorias estimadas, confete e salvamento no histórico. Treino pode ser minimizado ("Sair e continuar depois") e retomado de onde parou.
-- **Progresso** — XP e níveis, ofensiva (streak), gráfico de atividade semanal, recordes pessoais, conquistas, evolução do peso com IMC e faixa de referência, histórico completo e estatísticas por grupo muscular.
+- **Progresso** — XP e níveis, ofensiva (streak), gráficos em SVG de frequência (treinos, minutos e séries por semana), volume por grupo muscular comparado ao período anterior, evolução do peso com IMC e faixa de referência, totais (séries, repetições, tempo em isometria), recordes pessoais, conquistas e histórico completo.
 - **Perfil e configurações** — tema escuro/claro, animações reduzidas, sons e vibração, lembrete diário de treino no Android (notificação local), atualizações in-app, exportar/importar backup em JSON, reconfigurar o plano mantendo o histórico e apagar tudo com confirmação.
 - **PWA + Android** — instalável no navegador (manifest + service worker offline) e como APK assinado gerado automaticamente pelo GitHub Actions.
 
@@ -60,16 +61,18 @@ O gerador (`src/lib/plan.ts`) é puro e determinístico (mesmas respostas → me
 
 ```
 src/
-  data/          exercises.ts (46 exercícios), animation-kit.ts (poses/IK/tempos),
-                 anim-poses-a.ts, anim-poses-b.ts (41 animações), animations.ts
-  components/    Humanoid.tsx (canvas 3D + agendador compartilhado), UpdatePanel.tsx,
+  data/          exercises.ts (46 exercícios)
+    figures/     kit.ts (poses base, mirrorStep) e uma figura por exercício em
+                 push.ts, legs.ts, core.ts, cardio.ts, mobility.ts; index.ts (figureFor)
+  components/    ExerciseFigure.tsx (boneco 3D + legendas), UpdatePanel.tsx,
                  WorkoutPlayer.tsx, ui.tsx, BottomNav.tsx
   screens/       Onboarding, Home, Plan, Library, Progress, Profile
   lib/           plan.ts (gerador), stats.ts (XP/níveis/recordes), store.ts (Zustand),
-                 native.ts, updater.ts (releases do GitHub + plugin), mannequin.ts (IK),
-                 mannequin-render.ts (renderer Three.js compartilhado), labels.ts
-  styles/        base.css, onboarding.css, screens.css, player.css
-  test/          data, plan, stats, store e updater (Vitest)
+                 native.ts, updater.ts (releases do GitHub + plugin), body.ts (esqueleto,
+                 BodySpec, IK, blend/poseAt — sem three), figure-renderer.ts (three.js), labels.ts
+  styles/        base.css (design system), home.css, plan.css, library.css,
+                 progress.css, profile.css, player.css, onboarding.css
+  test/          body (cinemática + todas as figuras), data, plan, stats, store e updater (Vitest)
 scripts/
   e2e.mjs               smoke E2E completo no Chrome
   generate-assets.mjs   ícones/splash PWA + Android
@@ -88,7 +91,7 @@ Requisitos: Node 24+ e npm.
 ```bash
 npm install
 npm run dev          # app web em http://localhost:5173
-npm test             # 50 testes unitários (Vitest)
+npm test             # 61 testes unitários (Vitest)
 npm run build        # tsc --noEmit + build de produção em dist/
 npm run preview      # serve o build em http://localhost:4173
 ```

@@ -8,8 +8,9 @@ import sharp from 'sharp';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const out = (...parts) => resolve(root, ...parts);
-const INK = '#0c0f0a';
-const ACCENT = '#C8F53C';
+const INK = '#14101c';
+const ACCENT = '#FF6B3D';
+const JOINT_LIGHT = '#FFE1CF';
 
 /**
  * Humanoid em posição de flexão / prancha alta, no mesmo estilo do app.
@@ -47,7 +48,7 @@ function humanoid({ figure, joint, backOpacity = 0.42 }) {
   </g>`;
 }
 
-/** Marca completa (quadrado lime com borda arredondada), usada em favicon / ícone web. */
+/** Marca completa (quadrado em gradiente brasa com borda arredondada), usada em favicon / ícone web. */
 function iconSvg({ rounded = true, bleed = false, glyphScale = 0.86 } = {}) {
   const bg = rounded && !bleed
     ? `<rect x="24" y="24" width="976" height="976" rx="224" fill="url(#bg)" />`
@@ -55,27 +56,27 @@ function iconSvg({ rounded = true, bleed = false, glyphScale = 0.86 } = {}) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#DBFF63" />
-      <stop offset="0.55" stop-color="${ACCENT}" />
-      <stop offset="1" stop-color="#A5DC23" />
+      <stop offset="0" stop-color="#FF9A52" />
+      <stop offset="0.5" stop-color="${ACCENT}" />
+      <stop offset="1" stop-color="#FF4566" />
     </linearGradient>
     <radialGradient id="halo" cx="0.5" cy="0.42" r="0.55">
-      <stop offset="0" stop-color="#EEFFB0" stop-opacity="0.65" />
-      <stop offset="1" stop-color="#EEFFB0" stop-opacity="0" />
+      <stop offset="0" stop-color="#FFD9B8" stop-opacity="0.65" />
+      <stop offset="1" stop-color="#FFD9B8" stop-opacity="0" />
     </radialGradient>
   </defs>
   ${bg}
   <circle cx="512" cy="470" r="400" fill="url(#halo)" />
   <g transform="translate(512 512) scale(${glyphScale}) translate(-512 -512)">
-    ${humanoid({ figure: INK, joint: ACCENT })}
+    ${humanoid({ figure: INK, joint: JOINT_LIGHT })}
   </g>
 </svg>`;
 }
 
-/** Somente o boneco, em lime, para splash / apresentação. */
+/** Somente o boneco, em brasa, para splash / apresentação. */
 function glyphOnDark(size = 1024) {
   return `<g transform="translate(${size / 2} ${size / 2}) scale(${(size / 1024) * 1.05}) translate(-512 -512)">
-    ${humanoid({ figure: ACCENT, joint: INK })}
+    ${humanoid({ figure: ACCENT, joint: JOINT_LIGHT })}
   </g>`;
 }
 
@@ -88,9 +89,17 @@ function splashSvg({ size = 2732, wide = false }) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}">
   <defs>
     <radialGradient id="g" cx="0.5" cy="0.38" r="0.6">
-      <stop offset="0" stop-color="#C8F53C" stop-opacity="0.2" />
-      <stop offset="0.55" stop-color="#C8F53C" stop-opacity="0.05" />
-      <stop offset="1" stop-color="#0c0f0a" stop-opacity="0" />
+      <stop offset="0" stop-color="#FF6B3D" stop-opacity="0.22" />
+      <stop offset="0.55" stop-color="#FF6B3D" stop-opacity="0.05" />
+      <stop offset="1" stop-color="#09090f" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="aurora1" cx="1" cy="0" r="0.75">
+      <stop offset="0" stop-color="#FF6236" stop-opacity="0.28" />
+      <stop offset="1" stop-color="#FF6236" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="aurora2" cx="0" cy="0.62" r="0.7">
+      <stop offset="0" stop-color="#6C5CFF" stop-opacity="0.3" />
+      <stop offset="1" stop-color="#6C5CFF" stop-opacity="0" />
     </radialGradient>
     <pattern id="dots" width="64" height="64" patternUnits="userSpaceOnUse">
       <circle cx="2" cy="2" r="2" fill="#ffffff" fill-opacity="0.05" />
@@ -101,16 +110,18 @@ function splashSvg({ size = 2732, wide = false }) {
     </radialGradient>
     <mask id="m"><rect width="${size}" height="${size}" fill="url(#fade)" /></mask>
   </defs>
-  <rect width="${size}" height="${size}" fill="#0c0f0a" />
+  <rect width="${size}" height="${size}" fill="#09090f" />
+  <rect width="${size}" height="${size}" fill="url(#aurora1)" />
+  <rect width="${size}" height="${size}" fill="url(#aurora2)" />
   <rect width="${size}" height="${size}" fill="url(#dots)" mask="url(#m)" />
   <rect width="${size}" height="${size}" fill="url(#g)" />
   <g transform="translate(${cx} ${cy}) scale(${glyphScale}) translate(-512 -512)">
-    ${humanoid({ figure: ACCENT, joint: INK })}
+    ${humanoid({ figure: ACCENT, joint: JOINT_LIGHT })}
   </g>
-  <text x="${cx}" y="${cy + size * 0.265}" text-anchor="middle" fill="#F4F7EE"
+  <text x="${cx}" y="${cy + size * 0.265}" text-anchor="middle" fill="#F6F5FB"
     font-family="Ubuntu Sans, Ubuntu, DejaVu Sans, sans-serif" font-weight="800"
     font-size="${titleSize}" letter-spacing="${-titleSize * 0.035}">Corpo Livre</text>
-  <text x="${cx}" y="${cy + size * 0.315}" text-anchor="middle" fill="#9BA58D"
+  <text x="${cx}" y="${cy + size * 0.315}" text-anchor="middle" fill="#9D9AB6"
     font-family="Ubuntu Sans, Ubuntu, DejaVu Sans, sans-serif" font-weight="500"
     font-size="${subSize}" letter-spacing="${subSize * 0.06}">SEU TREINO SÓ COM O PESO DO CORPO</text>
 </svg>`;
@@ -124,20 +135,20 @@ const svgToPng = (svg, file, size) =>
 
 const transparent = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
   <g transform="translate(512 512) scale(0.68) translate(-512 -512)">
-    ${humanoid({ figure: INK, joint: ACCENT, backOpacity: 0.55 })}
+    ${humanoid({ figure: INK, joint: JOINT_LIGHT, backOpacity: 0.55 })}
   </g>
 </svg>`;
 
 const bgOnly = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#DBFF63" />
-      <stop offset="0.55" stop-color="${ACCENT}" />
-      <stop offset="1" stop-color="#A5DC23" />
+      <stop offset="0" stop-color="#FF9A52" />
+      <stop offset="0.5" stop-color="${ACCENT}" />
+      <stop offset="1" stop-color="#FF4566" />
     </linearGradient>
     <radialGradient id="halo" cx="0.5" cy="0.42" r="0.55">
-      <stop offset="0" stop-color="#EEFFB0" stop-opacity="0.6" />
-      <stop offset="1" stop-color="#EEFFB0" stop-opacity="0" />
+      <stop offset="0" stop-color="#FFD9B8" stop-opacity="0.6" />
+      <stop offset="1" stop-color="#FFD9B8" stop-opacity="0" />
     </radialGradient>
   </defs>
   <rect width="1024" height="1024" fill="url(#bg)" />

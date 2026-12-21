@@ -1,21 +1,27 @@
 import { useMemo, useState } from 'react';
 import {
   AlertTriangle,
+  ArrowDownRight,
+  ArrowUpRight,
   Check,
   ChevronRight,
   Dumbbell,
   HeartPulse,
+  Hand,
   Info,
   Lightbulb,
+  Move3d,
+  Repeat,
   Search,
   Shield,
-  Sparkles,
+  SlidersHorizontal,
   Target,
+  Timer,
   X,
 } from 'lucide-react';
-import { Humanoid } from '../components/Humanoid';
-import { LazyHumanoid, LevelPill, Sheet } from '../components/ui';
-import { coverTime } from '../data/animations';
+import { ExerciseFigure } from '../components/ExerciseFigure';
+import { figureFor } from '../data/figures';
+import { LevelPill, Sheet } from '../components/ui';
 import {
   CATEGORY_LABELS,
   EXERCISES,
@@ -75,24 +81,40 @@ const VARIATIONS: Record<string, { easier?: string; harder?: string }> = {
   'alongamento-cobra': { harder: 'postura-crianca' },
 };
 
+function formatLabel(ex: Exercise) {
+  if (ex.unit === 'seconds') return 'Por tempo';
+  return 'Repetições';
+}
+
 function ExerciseCard({ exercise, onOpen }: { exercise: Exercise; onOpen: () => void }) {
+  const support = exercise.support && exercise.support !== 'Chão' && exercise.support !== 'Apenas o chão' ? exercise.support : null;
   return (
-    <button type="button" className="exercise-card" onClick={onOpen}>
+    <button type="button" className="exercise-card" data-cat={exercise.category} onClick={onOpen}>
       <span className="exercise-art">
-        <LazyHumanoid animation={exercise.animation} label={`Demonstração de ${exercise.name}`} />
+        <ExerciseFigure figure={figureFor(exercise.id)} name={exercise.name} captions={false} interactive={false} />
+        <span className="exercise-art-cat">{CATEGORY_LABELS[exercise.category]}</span>
       </span>
       <span className="exercise-card-body">
-        <span className="exercise-card-top">
-          <strong>{exercise.name}</strong>
+        <strong className="exercise-card-name">{exercise.name}</strong>
+        <span className="exercise-card-meta">{exercise.muscles.slice(0, 2).join(' · ')}</span>
+        <span className="exercise-card-tags">
           <LevelPill level={exercise.level} small />
         </span>
-        <span className="exercise-card-meta">
-          {CATEGORY_LABELS[exercise.category]} · {exercise.muscles.slice(0, 2).join(', ')}
-        </span>
         <span className="exercise-card-foot">
-          <span>{exercise.unit === 'seconds' ? 'Por tempo' : exercise.perSide ? 'Por lado' : 'Por repetições'}</span>
-          <ChevronRight size={16} />
+          <span className="exercise-card-format">
+            {exercise.unit === 'seconds' ? <Timer size={12} /> : <Repeat size={12} />}
+            {formatLabel(exercise)}
+            {exercise.perSide && <em>· por lado</em>}
+          </span>
+          <span className="exercise-card-go" aria-hidden="true">
+            <ChevronRight size={14} />
+          </span>
         </span>
+        {support && (
+          <span className="exercise-card-support">
+            <Hand size={11} /> {support}
+          </span>
+        )}
       </span>
     </button>
   );
@@ -129,13 +151,13 @@ export function LibraryScreen({ onOpen }: { onOpen: (id: string) => void }) {
 
   return (
     <div className="screen library-screen">
-      <header className="page-head">
+      <header className="page-head library-head">
         <div>
           <div className="eyebrow">{EXERCISES.length} movimentos com o peso do corpo</div>
           <h1>Biblioteca</h1>
         </div>
-        <span className="brand-mark brand-mark-sm">
-          <Dumbbell size={18} />
+        <span className="page-mark" aria-hidden="true">
+          <Dumbbell size={19} />
         </span>
       </header>
 
@@ -172,12 +194,14 @@ export function LibraryScreen({ onOpen }: { onOpen: (id: string) => void }) {
       </div>
 
       <div className="level-filter">
-        <span>Nível</span>
+        <span>
+          <SlidersHorizontal size={12} /> Nível
+        </span>
         {([0, 1, 2, 3] as const).map((l) => (
           <button
             key={l}
             type="button"
-            className={`mini-chip ${level === l ? 'is-active' : ''}`}
+            className={`mini-chip ${l ? `mini-chip-l${l}` : ''} ${level === l ? 'is-active' : ''}`}
             onClick={() => setLevel(l)}
             aria-pressed={level === l}
           >
@@ -185,6 +209,25 @@ export function LibraryScreen({ onOpen }: { onOpen: (id: string) => void }) {
           </button>
         ))}
       </div>
+
+      {filtered.length > 0 && (
+        <div className="library-count" aria-live="polite">
+          <strong>{filtered.length}</strong> {filtered.length === 1 ? 'exercício' : 'exercícios'}
+          {(query || category !== 'todos' || level !== 0) && (
+            <button
+              type="button"
+              className="link-btn"
+              onClick={() => {
+                setQuery('');
+                setCategory('todos');
+                setLevel(0);
+              }}
+            >
+              Limpar filtros
+            </button>
+          )}
+        </div>
+      )}
 
       {filtered.length === 0 ? (
         <div className="empty-state card">
@@ -241,38 +284,47 @@ export function ExerciseDetailSheet({
   return (
     <Sheet open={!!exerciseId} onClose={onClose} title={exercise.name} full>
       <div className="detail-sheet">
-        <div className="detail-hero dark-card">
-          <div className="stage-glow" />
-          <Humanoid animation={exercise.animation} className="detail-humanoid" label={`Demonstração animada de ${exercise.name}`} />
+        <div className="detail-hero dark-card" data-cat={exercise.category}>
+          <ExerciseFigure figure={figureFor(exercise.id)} name={exercise.name} className="detail-humanoid" />
           <div className="detail-hero-tags">
             <span className="pill pill-accent">{CATEGORY_LABELS[exercise.category]}</span>
             <LevelPill level={exercise.level} />
             {exercise.perSide && <span className="pill pill-blue">Por lado</span>}
           </div>
+          <span className="detail-hero-hint pill pill-dark" aria-hidden="true">
+            <Move3d size={12} /> Arraste para girar
+          </span>
         </div>
 
         <p className="detail-description">{exercise.description}</p>
 
+        <section className="detail-muscles" aria-label="Músculos trabalhados">
+          <div className="muscle-group">
+            <span className="muscle-label">
+              <Target size={13} /> Músculos principais
+            </span>
+            <div className="muscle-chips">
+              {exercise.muscles.map((m) => (
+                <span key={m} className="muscle-chip is-primary">
+                  {m}
+                </span>
+              ))}
+            </div>
+          </div>
+          <div className="muscle-group">
+            <span className="muscle-label">Também trabalha</span>
+            <div className="muscle-chips">
+              {(exercise.secondary.length ? exercise.secondary : ['Estabilidade geral']).map((m) => (
+                <span key={m} className="muscle-chip">
+                  {m}
+                </span>
+              ))}
+            </div>
+          </div>
+        </section>
+
         <div className="detail-facts">
-          <div className="fact">
-            <span className="fact-icon">
-              <Target size={17} />
-            </span>
-            <div>
-              <span>Músculos principais</span>
-              <strong>{exercise.muscles.join(' · ')}</strong>
-            </div>
-          </div>
-          <div className="fact">
-            <span className="fact-icon">
-              <Sparkles size={17} />
-            </span>
-            <div>
-              <span>Também trabalha</span>
-              <strong>{exercise.secondary.length ? exercise.secondary.join(' · ') : 'Estabilidade geral'}</strong>
-            </div>
-          </div>
-          <div className="fact">
+          <div className="fact fact-format">
             <span className="fact-icon">
               <HeartPulse size={17} />
             </span>
@@ -283,7 +335,7 @@ export function ExerciseDetailSheet({
               </strong>
             </div>
           </div>
-          <div className="fact">
+          <div className="fact fact-support">
             <span className="fact-icon">
               <Shield size={17} />
             </span>
@@ -325,7 +377,9 @@ export function ExerciseDetailSheet({
           <ul className="tips-list">
             {exercise.tips.map((tip, i) => (
               <li key={i}>
-                <Lightbulb size={17} />
+                <span className="list-icon">
+                  <Lightbulb size={15} />
+                </span>
                 <p>{tip}</p>
               </li>
             ))}
@@ -339,7 +393,9 @@ export function ExerciseDetailSheet({
           <ul className="mistakes-list">
             {exercise.mistakes.map((mistake, i) => (
               <li key={i}>
-                <X size={16} />
+                <span className="list-icon">
+                  <X size={14} />
+                </span>
                 <p>{mistake}</p>
               </li>
             ))}
@@ -355,11 +411,11 @@ export function ExerciseDetailSheet({
               {easier && (
                 <button type="button" className="variation-card" onClick={() => onOpenExercise(easier.id)}>
                   <span className="variation-tag">
-                    <ChevronRight size={13} style={{ transform: 'rotate(180deg)' }} /> Mais fácil
+                    <ArrowDownRight size={13} /> Mais fácil
                   </span>
                   <span className="variation-body">
                     <span className="variation-thumb">
-                      <Humanoid animation={easier.animation} playing={false} scrub={coverTime(easier.animation)} />
+                      <ExerciseFigure figure={figureFor(easier.id)} name={easier.name} still captions={false} interactive={false} />
                     </span>
                     <strong>{easier.name}</strong>
                   </span>
@@ -368,11 +424,11 @@ export function ExerciseDetailSheet({
               {harder && (
                 <button type="button" className="variation-card is-harder" onClick={() => onOpenExercise(harder.id)}>
                   <span className="variation-tag">
-                    Mais difícil <ChevronRight size={13} />
+                    <ArrowUpRight size={13} /> Mais difícil
                   </span>
                   <span className="variation-body">
                     <span className="variation-thumb">
-                      <Humanoid animation={harder.animation} playing={false} scrub={coverTime(harder.animation)} />
+                      <ExerciseFigure figure={figureFor(harder.id)} name={harder.name} still captions={false} interactive={false} />
                     </span>
                     <strong>{harder.name}</strong>
                   </span>

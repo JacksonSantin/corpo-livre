@@ -13,7 +13,7 @@ export async function initNative(theme: 'dark' | 'light' = 'dark'): Promise<void
   try {
     await StatusBar.setOverlaysWebView({ overlay: false });
     await StatusBar.setStyle({ style: theme === 'dark' ? Style.Dark : Style.Light });
-    await StatusBar.setBackgroundColor({ color: theme === 'dark' ? '#0c0f0a' : '#f4f6ef' });
+    await StatusBar.setBackgroundColor({ color: theme === 'dark' ? '#09090f' : '#f2f0f8' });
   } catch {
     // StatusBar pode não estar disponível em alguns aparelhos.
   }
@@ -28,7 +28,7 @@ export async function applyStatusBarTheme(theme: 'dark' | 'light'): Promise<void
   if (!isNative) return;
   try {
     await StatusBar.setStyle({ style: theme === 'dark' ? Style.Dark : Style.Light });
-    await StatusBar.setBackgroundColor({ color: theme === 'dark' ? '#0c0f0a' : '#f4f6ef' });
+    await StatusBar.setBackgroundColor({ color: theme === 'dark' ? '#09090f' : '#f2f0f8' });
   } catch {
     // ignora
   }
@@ -130,7 +130,7 @@ export async function syncReminder(settings: Settings): Promise<'scheduled' | 'd
           body: 'Seu treino de hoje no Corpo Livre está esperando por você.',
           schedule: { on: { hour, minute }, allowWhileIdle: true },
           smallIcon: 'ic_stat_icon',
-          iconColor: '#C8F53C',
+          iconColor: '#FF6B3D',
         },
       ],
     });

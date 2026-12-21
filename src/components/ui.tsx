@@ -1,6 +1,6 @@
 import { Minus, Plus, X } from 'lucide-react';
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { Humanoid, type HumanoidProps } from './Humanoid';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { playCue } from '../lib/native';
 
 export function Ring({
@@ -149,7 +149,10 @@ export function Sheet({
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
   if (!open) return null;
-  return (
+  // Portal no quadro do app: a sheet fica sempre acima da navegação flutuante e do player,
+  // sem depender do contexto de empilhamento de quem a abriu.
+  const host = typeof document !== 'undefined' ? document.querySelector('.app-frame') : null;
+  const layer = (
     <div className={`sheet-layer ${full ? 'is-full' : ''}`} role="dialog" aria-modal="true" aria-label={title ?? 'Painel'}>
       <button type="button" className="sheet-backdrop" aria-label="Fechar" onClick={onClose} />
       <div className="sheet-panel">
@@ -166,6 +169,7 @@ export function Sheet({
       </div>
     </div>
   );
+  return host ? createPortal(layer, host) : layer;
 }
 
 export function StatTile({
@@ -179,7 +183,7 @@ export function StatTile({
   label: string;
   value: string;
   hint?: string;
-  tone?: 'accent' | 'orange' | 'blue' | 'pink';
+  tone?: 'accent' | 'orange' | 'blue' | 'pink' | 'mint';
 }) {
   return (
     <div className="stat-tile">
@@ -227,31 +231,6 @@ export function BackHeader({
       </button>
       <h1>{title}</h1>
       <div className="back-header-right">{right}</div>
-    </div>
-  );
-}
-
-/** Humanoid que só anima quando está visível na tela. */
-export function LazyHumanoid(props: HumanoidProps) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState(false);
-  useEffect(() => {
-    const node = ref.current;
-    if (!node) return;
-    if (!('IntersectionObserver' in window)) {
-      setVisible(true);
-      return;
-    }
-    const observer = new IntersectionObserver(
-      (entries) => entries.forEach((entry) => setVisible(entry.isIntersecting)),
-      { rootMargin: '80px' },
-    );
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
-  return (
-    <div ref={ref} className="lazy-humanoid">
-      <Humanoid {...props} playing={visible && (props.playing ?? true)} />
     </div>
   );
 }

@@ -1,21 +1,34 @@
+// Folha de contato dos bonecos (desenvolvimento): /anim-sheet.html?ids=a,b&still=1
 import { createRoot } from 'react-dom/client';
-import { Humanoid } from './components/Humanoid';
-import { ANIMATIONS, type AnimationId } from './data/animations';
+import { ExerciseFigure } from './components/ExerciseFigure';
+import { FIGURE_IDS, figureFor } from './data/figures';
+import './styles/base.css';
 
 const params = new URLSearchParams(location.search);
-const all = Object.keys(ANIMATIONS) as AnimationId[];
-const ids = (params.get('ids')?.split(',').filter(Boolean) as AnimationId[] | undefined) ?? all;
-const scrubs = (params.get('scrubs')?.split(',').map(Number).filter((n) => Number.isFinite(n))) ?? [0.4];
+const ids = params.get('ids')?.split(',').filter(Boolean) ?? FIGURE_IDS;
+const still = params.get('still') === '1';
+const cols = Number(params.get('cols') || 4);
+/** steps=1: um quadro parado por passo-chave de cada figura. */
+const bySteps = params.get('steps') === '1';
 
 createRoot(document.getElementById('root')!).render(
-  <div className="grid" style={{ gridTemplateColumns: `repeat(${Math.max(1, scrubs.length)}, 1fr)` }}>
-    {ids.flatMap((id) =>
-      scrubs.map((scrub, i) => (
-        <div className="cell" key={`${id}-${scrub}`}>
-          <Humanoid animation={id} scrub={scrub} playing={false} />
-          <span>{i === 0 ? `${id} · ${scrub}s` : `${scrub}s`}</span>
+  <div className="grid" style={{ gridTemplateColumns: `repeat(${cols}, 1fr)` }}>
+    {ids.flatMap((id) => {
+      const fig = figureFor(id);
+      if (!bySteps) {
+        return [
+          <div className="cell" key={id}>
+            <ExerciseFigure figure={fig} name={id} still={still} />
+            <span>{id}</span>
+          </div>,
+        ];
+      }
+      return fig.steps.map((_, i) => (
+        <div className="cell" key={`${id}-${i}`}>
+          <ExerciseFigure figure={{ ...fig, main: i }} name={id} still interactive={false} />
+          <span>{`${id} · ${i}`}</span>
         </div>
-      )),
-    )}
+      ));
+    })}
   </div>,
 );

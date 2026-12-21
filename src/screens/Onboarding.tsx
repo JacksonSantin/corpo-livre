@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   Activity,
   AlertTriangle,
@@ -22,9 +22,9 @@ import {
   X,
   Zap,
 } from 'lucide-react';
-import { Humanoid } from '../components/Humanoid';
+import { ExerciseFigure } from '../components/ExerciseFigure';
+import { figureFor } from '../data/figures';
 import { Stepper } from '../components/ui';
-import type { AnimationId } from '../data/animations';
 import { generatePlan } from '../lib/plan';
 import {
   DAYS_OPTIONS,
@@ -111,13 +111,13 @@ interface Draft {
   assessment: Assessment;
 }
 
-function pushPreviewAnimation(pushups: number, shouldersLimited: boolean): { animation: AnimationId; label: string } {
-  if (pushups <= 1) return { animation: 'wall-pushup', label: 'Flexão na parede' };
-  if (pushups <= 4) return { animation: 'incline-pushup', label: 'Flexão inclinada' };
-  if (pushups <= 9) return { animation: 'knee-pushup', label: 'Flexão com joelhos' };
-  if (pushups <= 19) return { animation: 'pushup', label: 'Flexão tradicional' };
-  if (shoudersSafe(shouldersLimited)) return { animation: pushups <= 29 ? 'diamond-pushup' : 'archer-pushup', label: pushups <= 29 ? 'Flexão diamante' : 'Flexão archer' };
-  return { animation: 'pushup', label: 'Flexão tradicional' };
+function pushPreviewAnimation(pushups: number, shouldersLimited: boolean): { id: string; label: string } {
+  if (pushups <= 1) return { id: 'flexao-parede', label: 'Flexão na parede' };
+  if (pushups <= 4) return { id: 'flexao-inclinada', label: 'Flexão inclinada' };
+  if (pushups <= 9) return { id: 'flexao-joelhos', label: 'Flexão com joelhos' };
+  if (pushups <= 19) return { id: 'flexao', label: 'Flexão tradicional' };
+  if (shoudersSafe(shouldersLimited)) return { id: pushups <= 29 ? 'flexao-diamante' : 'flexao-archer', label: pushups <= 29 ? 'Flexão diamante' : 'Flexão archer' };
+  return { id: 'flexao', label: 'Flexão tradicional' };
 }
 
 function shoudersSafe(limited: boolean): boolean {
@@ -252,9 +252,11 @@ export function Onboarding({ initial, mode, onComplete, onCancel }: OnboardingPr
           </div>
           <span className="pill pill-accent-soft">100% sem aparelhos</span>
         </div>
-        <div className="welcome-hero anim-stage">
-          <div className="stage-glow" />
-          <Humanoid animation="handstand" className="hero-humanoid" label="Boneco animado fazendo parada de mãos" />
+        <div className="welcome-hero anim-stage dark-card">
+          <div className="hero-orb hero-orb-1" aria-hidden="true" />
+          <div className="hero-orb hero-orb-2" aria-hidden="true" />
+          <div className="hero-pedestal" aria-hidden="true" />
+          <ExerciseFigure figure={figureFor('handstand-parede')} name="Parada de mãos na parede" className="hero-humanoid" captions={false} />
           <div className="hero-float hero-float-1">
             <Zap size={14} /> Sem academia
           </div>
@@ -267,7 +269,7 @@ export function Onboarding({ initial, mode, onComplete, onCancel }: OnboardingPr
           <h1>
             Seu corpo é o seu
             <br />
-            <span className="text-accent">equipamento.</span>
+            <span className="text-gradient">equipamento.</span>
           </h1>
           <p>
             Um plano de treino personalizado para o seu objetivo, seu porte físico e o tempo que você tem. Só o peso do
@@ -276,21 +278,21 @@ export function Onboarding({ initial, mode, onComplete, onCancel }: OnboardingPr
         </div>
         <div className="welcome-features">
           <div className="feature-row">
-            <span className="feature-icon"><Target size={20} /></span>
+            <span className="feature-icon tone-ember"><Target size={20} /></span>
             <div>
               <strong>Plano montado para você</strong>
               <span>Objetivo, nível, dias e duração em semanas definem cada treino.</span>
             </div>
           </div>
           <div className="feature-row">
-            <span className="feature-icon"><Activity size={20} /></span>
+            <span className="feature-icon tone-indigo"><Activity size={20} /></span>
             <div>
               <strong>Bonecos animados ensinam cada movimento</strong>
               <span>Veja a execução, os erros comuns e as dicas de técnica.</span>
             </div>
           </div>
           <div className="feature-row">
-            <span className="feature-icon"><TrendingUp size={20} /></span>
+            <span className="feature-icon tone-mint"><TrendingUp size={20} /></span>
             <div>
               <strong>Acompanhe sua evolução</strong>
               <span>Histórico, recordes, peso, sequência de treinos e conquistas.</span>
@@ -313,12 +315,16 @@ export function Onboarding({ initial, mode, onComplete, onCancel }: OnboardingPr
         <div className="gen-orb">
           <div className="gen-ring gen-ring-1" />
           <div className="gen-ring gen-ring-2" />
+          <div className="gen-ring gen-ring-3"><span className="gen-orbit-dot" /></div>
           <div className="gen-core">
-            <Humanoid animation="hollow-hold" speed={1.4} label="Montando seu plano" />
+            <ExerciseFigure figure={figureFor('hollow-hold')} name="Hollow hold" captions={false} interactive={false} />
           </div>
         </div>
         <div className="eyebrow">Personalizando</div>
         <h1>Montando seu plano<br />sob medida…</h1>
+        <div className="gen-progress" aria-hidden="true">
+          <span style={{ width: `${((genPhase + 1) / GEN_MESSAGES.length) * 100}%` }} />
+        </div>
         <div className="gen-messages">
           {GEN_MESSAGES.map((message, i) => (
             <div key={message} className={`gen-message ${i <= genPhase ? 'is-done' : ''} ${i === genPhase ? 'is-active' : ''}`}>
@@ -358,27 +364,27 @@ export function Onboarding({ initial, mode, onComplete, onCancel }: OnboardingPr
               <p>{preview.summary.outcome}</p>
             </div>
             <div className="result-hero-art">
-              <Humanoid animation={pushPreview.animation} label="Demonstração do seu nível de flexão" />
+              <ExerciseFigure figure={figureFor(pushPreview.id)} name={pushPreview.label} captions={false} />
             </div>
           </div>
 
           <div className="result-stats">
-            <div className="mini-stat">
+            <div className="mini-stat tone-ember">
               <CalendarDays size={18} />
               <strong>{preview.profile.weeks} semanas</strong>
               <span>de plano</span>
             </div>
-            <div className="mini-stat">
+            <div className="mini-stat tone-indigo">
               <Zap size={18} />
               <strong>{preview.summary.totalSessions} treinos</strong>
               <span>{preview.summary.weeklyVolumeLabel}</span>
             </div>
-            <div className="mini-stat">
+            <div className="mini-stat tone-amber">
               <Clock size={18} />
               <strong>{preview.profile.sessionMinutes} min</strong>
               <span>por sessão</span>
             </div>
-            <div className="mini-stat">
+            <div className="mini-stat tone-mint">
               <Activity size={18} />
               <strong>IMC {preview.bmi}</strong>
               <span>{preview.bmiLabel}</span>
@@ -466,7 +472,9 @@ export function Onboarding({ initial, mode, onComplete, onCancel }: OnboardingPr
         {showChrome && (
           <div className="ob-progress" aria-label={`Etapa ${progressStep} de 5`}>
             {[1, 2, 3, 4, 5].map((i) => (
-              <span key={i} className={`ob-progress-seg ${i <= progressStep ? 'is-filled' : ''}`} />
+              <span key={i} className={`ob-progress-seg ${i <= progressStep ? 'is-filled' : ''} ${i === progressStep ? 'is-current' : ''}`}>
+                <span />
+              </span>
             ))}
           </div>
         )}
@@ -564,6 +572,15 @@ export function Onboarding({ initial, mode, onComplete, onCancel }: OnboardingPr
                 <strong>{bmi.value}</strong>
                 <span className="bmi-label">{bmi.label}</span>
               </div>
+              <div className="bmi-scale" aria-hidden="true">
+                <span className="bmi-scale-bar" />
+                <span className="bmi-scale-marker" style={{ left: `${Math.min(100, Math.max(0, ((bmi.value - 15) / 20) * 100))}%` }} />
+                <span className="bmi-scale-labels">
+                  <em>18,5</em>
+                  <em>25</em>
+                  <em>30</em>
+                </span>
+              </div>
               <p>O IMC é só uma referência inicial. Seu plano prioriza movimento e consistência, não rótulos.</p>
             </div>
           </div>
@@ -602,7 +619,7 @@ export function Onboarding({ initial, mode, onComplete, onCancel }: OnboardingPr
                   <p>Aproxime os números do que você consegue fazer hoje, com boa técnica.</p>
                 </div>
                 <div className="anim-stage assessment-stage">
-                  <Humanoid animation={pushPreview.animation} label={pushPreview.label} />
+                  <ExerciseFigure figure={figureFor(pushPreview.id)} name={pushPreview.label} captions={false} interactive={false} />
                   <span className="stage-caption">{pushPreview.label}</span>
                 </div>
               </div>
@@ -805,12 +822,20 @@ export function Onboarding({ initial, mode, onComplete, onCancel }: OnboardingPr
 }
 
 export function BrandGlyph({ size = 28 }: { size?: number }) {
+  const gid = `brand-${useId().replace(/:/g, '')}`;
   return (
-    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
-      <rect width="32" height="32" rx="10" fill="#C8F53C" />
-      <circle cx="16" cy="7.6" r="3.1" fill="#0C1207" />
-      <path d="M9.5 13.2 16 11l6.5 2.2M16 11v8.2M16 19.2l-4.2 6.4M16 19.2l4.2 6.4" fill="none" stroke="#0C1207" strokeWidth="2.9" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M7.4 10.4 9.5 13.2M24.6 10.4 22.5 13.2" fill="none" stroke="#0C1207" strokeWidth="2.9" strokeLinecap="round" />
+    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" className="brand-glyph">
+      <defs>
+        <linearGradient id={gid} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#FF9A52" />
+          <stop offset="0.45" stopColor="#FF6B3D" />
+          <stop offset="1" stopColor="#FF4566" />
+        </linearGradient>
+      </defs>
+      <rect width="32" height="32" rx="10" fill={`url(#${gid})`} />
+      <circle cx="16" cy="7.6" r="3.1" fill="#1C0A05" />
+      <path d="M9.5 13.2 16 11l6.5 2.2M16 11v8.2M16 19.2l-4.2 6.4M16 19.2l4.2 6.4" fill="none" stroke="#1C0A05" strokeWidth="2.9" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M7.4 10.4 9.5 13.2M24.6 10.4 22.5 13.2" fill="none" stroke="#1C0A05" strokeWidth="2.9" strokeLinecap="round" />
     </svg>
   );
 }

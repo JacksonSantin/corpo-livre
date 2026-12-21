@@ -145,8 +145,8 @@ export function ProfileScreen({ onReconfigure }: { onReconfigure: () => void }) 
           <div className="eyebrow">Conta e preferências</div>
           <h1>Perfil</h1>
         </div>
-        <span className="brand-mark brand-mark-sm">
-          <UserRound size={18} />
+        <span className="page-mark" aria-hidden="true">
+          <UserRound size={19} />
         </span>
       </header>
 
@@ -162,6 +162,24 @@ export function ProfileScreen({ onReconfigure }: { onReconfigure: () => void }) 
             <span className="pill pill-accent">
               <Zap size={13} /> Nível {level.level} · {level.title}
             </span>
+          </div>
+        </div>
+        <div className="profile-xp">
+          <div className="profile-xp-head">
+            <span>{totalXp} XP</span>
+            <span>
+              {Math.max(0, level.nextLevelXp - totalXp)} XP para o nível {level.level + 1}
+            </span>
+          </div>
+          <div
+            className="progress-track profile-xp-track"
+            role="progressbar"
+            aria-label="Progresso até o próximo nível"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(level.progress * 100)}
+          >
+            <div className="progress-fill tone-accent" style={{ width: `${Math.max(4, level.progress * 100)}%` }} />
           </div>
         </div>
         <div className="profile-facts">
@@ -200,7 +218,7 @@ export function ProfileScreen({ onReconfigure }: { onReconfigure: () => void }) 
         </div>
       </section>
 
-      <section className="card bmi-card profile-bmi">
+      <section className="card profile-bmi">
         <div className="bmi-top">
           <span className="bmi-icon">
             <Scale size={20} />
@@ -212,14 +230,14 @@ export function ProfileScreen({ onReconfigure }: { onReconfigure: () => void }) 
           </div>
         </div>
         <p>{advice}</p>
-        <div className="bmi-scale" aria-hidden="true">
+        <div className="profile-bmi-scale" aria-hidden="true">
           <span className="seg-1" />
           <span className="seg-2" />
           <span className="seg-3" />
           <span className="seg-4" />
           <i style={{ left: `${Math.min(96, Math.max(4, ((bmi.value - 14) / 26) * 100))}%` }} />
         </div>
-        <div className="bmi-legend">
+        <div className="profile-bmi-legend">
           <span>Baixo</span>
           <span>Saudável</span>
           <span>Sobrepeso</span>
@@ -242,7 +260,7 @@ export function ProfileScreen({ onReconfigure }: { onReconfigure: () => void }) 
           <ChevronRight size={18} className="muted" />
         </button>
         <div className="action-row action-row-static">
-          <span className="action-icon">
+          <span className="action-icon tone-mint">
             <HeartPulse size={19} />
           </span>
           <span className="action-copy">
@@ -265,7 +283,7 @@ export function ProfileScreen({ onReconfigure }: { onReconfigure: () => void }) 
         </div>
         <div className="card settings-card">
           <div className="setting-row">
-            <span className="setting-icon">
+            <span className="setting-icon tone-indigo">
               <Volume2 size={19} />
             </span>
             <div className="setting-copy">
@@ -275,7 +293,7 @@ export function ProfileScreen({ onReconfigure }: { onReconfigure: () => void }) 
             <Toggle checked={settings.sound} onChange={toggle('sound')} label="Sons do treino" />
           </div>
           <div className="setting-row">
-            <span className="setting-icon">
+            <span className="setting-icon tone-amber">
               <Vibrate size={19} />
             </span>
             <div className="setting-copy">
@@ -285,7 +303,7 @@ export function ProfileScreen({ onReconfigure }: { onReconfigure: () => void }) 
             <Toggle checked={settings.haptics} onChange={toggle('haptics')} label="Vibração" />
           </div>
           <div className="setting-row">
-            <span className="setting-icon">
+            <span className="setting-icon tone-mint">
               <Eye size={19} />
             </span>
             <div className="setting-copy">
@@ -295,7 +313,7 @@ export function ProfileScreen({ onReconfigure }: { onReconfigure: () => void }) 
             <Toggle checked={settings.reducedMotion} onChange={toggle('reducedMotion')} label="Animações reduzidas" />
           </div>
           <div className="setting-row">
-            <span className="setting-icon">
+            <span className="setting-icon tone-accent">
               {settings.theme === 'dark' ? <Moon size={19} /> : <Sun size={19} />}
             </span>
             <div className="setting-copy">
@@ -321,7 +339,7 @@ export function ProfileScreen({ onReconfigure }: { onReconfigure: () => void }) 
         </div>
         <div className="card settings-card">
           <div className="setting-row">
-            <span className="setting-icon">
+            <span className="setting-icon tone-indigo">
               <Smartphone size={19} />
             </span>
             <div className="setting-copy">
@@ -336,7 +354,7 @@ export function ProfileScreen({ onReconfigure }: { onReconfigure: () => void }) 
           </div>
           {settings.remindersEnabled && (
             <div className="setting-row setting-row-time">
-              <span className="setting-icon">
+              <span className="setting-icon tone-amber">
                 <Bell size={18} />
               </span>
               <div className="setting-copy">
@@ -377,7 +395,7 @@ export function ProfileScreen({ onReconfigure }: { onReconfigure: () => void }) 
             <ChevronRight size={18} className="muted" />
           </button>
           <button type="button" className="action-row" onClick={() => { setImportText(''); setImportError(''); setSheet('import'); }}>
-            <span className="action-icon">
+            <span className="action-icon tone-indigo">
               <Upload size={19} />
             </span>
             <span className="action-copy">

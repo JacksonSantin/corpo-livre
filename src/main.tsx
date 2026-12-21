@@ -4,7 +4,11 @@ import '@fontsource-variable/manrope';
 import '@fontsource-variable/outfit';
 import './styles/base.css';
 import './styles/onboarding.css';
-import './styles/screens.css';
+import './styles/home.css';
+import './styles/plan.css';
+import './styles/library.css';
+import './styles/progress.css';
+import './styles/profile.css';
 import './styles/player.css';
 import App from './App';
 

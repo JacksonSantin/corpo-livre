@@ -230,3 +230,120 @@ export function bmiAdvice(profile: Profile, bmi: number): string {
 export function totalSetsInLog(log: WorkoutLog): number {
   return log.exercises.reduce((sum, e) => sum + e.sets.length, 0);
 }
+
+// ───────────── Séries para os gráficos de evolução ─────────────
+
+export interface WeekBucket {
+  /** Segunda-feira da semana (YYYY-MM-DD). */
+  key: string;
+  /** Rótulo curto da segunda-feira, ex.: "14/12". */
+  label: string;
+  workouts: number;
+  minutes: number;
+  sets: number;
+}
+
+/** Treinos, minutos e séries por semana (segunda a domingo), das mais antigas para a atual. */
+export function weeklySeries(logs: WorkoutLog[], weeks = 8, now: Date = new Date()): WeekBucket[] {
+  const monday = new Date(now);
+  monday.setHours(0, 0, 0, 0);
+  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+  const buckets: WeekBucket[] = Array.from({ length: weeks }, (_, i) => {
+    const start = addDays(monday, -7 * (weeks - 1 - i));
+    return {
+      key: dateKey(start),
+      label: `${String(start.getDate()).padStart(2, '0')}/${String(start.getMonth() + 1).padStart(2, '0')}`,
+      workouts: 0,
+      minutes: 0,
+      sets: 0,
+    };
+  });
+  const first = addDays(monday, -7 * (weeks - 1)).getTime();
+  const end = addDays(monday, 7).getTime();
+  for (const log of logs) {
+    const t = new Date(log.completedAt).getTime();
+    if (t < first || t >= end) continue;
+    const day = new Date(log.completedAt);
+    day.setHours(0, 0, 0, 0);
+    const index = Math.floor((day.getTime() - first) / (7 * 86400000) + 1e-6);
+    const b = buckets[Math.min(weeks - 1, Math.max(0, index))];
+    b.workouts += 1;
+    b.minutes += log.durationSeconds / 60;
+    b.sets += totalSetsInLog(log);
+  }
+  for (const b of buckets) b.minutes = Math.round(b.minutes);
+  return buckets;
+}
+
+export interface MuscleVolume {
+  muscle: string;
+  /** Séries no período atual. */
+  sets: number;
+  /** Séries no período anterior, de mesma duração. */
+  previous: number;
+}
+
+/**
+ * Séries por músculo principal (Exercise.muscles) nos últimos `days` dias, comparadas com
+ * os `days` dias anteriores. Ordenado pelo volume atual; músculos sem séries nos dois
+ * períodos ficam de fora.
+ */
+export function muscleVolume(logs: WorkoutLog[], days = 28, now: Date = new Date()): MuscleVolume[] {
+  const end = now.getTime();
+  const start = end - days * 86400000;
+  const prevStart = start - days * 86400000;
+  const map = new Map<string, MuscleVolume>();
+  for (const log of logs) {
+    const t = new Date(log.completedAt).getTime();
+    if (t < prevStart || t > end) continue;
+    const current = t >= start;
+    for (const e of log.exercises) {
+      const ex = EXERCISE_MAP[e.exerciseId];
+      if (!ex || e.sets.length === 0) continue;
+      for (const muscle of ex.muscles) {
+        const entry = map.get(muscle) ?? { muscle, sets: 0, previous: 0 };
+        if (current) entry.sets += e.sets.length;
+        else entry.previous += e.sets.length;
+        map.set(muscle, entry);
+      }
+    }
+  }
+  return [...map.values()]
+    .filter((m) => m.sets > 0 || m.previous > 0)
+    .sort((a, b) => b.sets - a.sets || b.previous - a.previous || a.muscle.localeCompare(b.muscle));
+}
+
+export interface TrainingTotals {
+  workouts: number;
+  minutes: number;
+  sets: number;
+  reps: number;
+  holdSeconds: number;
+  uniqueExercises: number;
+}
+
+/** Totais de tudo que já foi registrado. */
+export function trainingTotals(logs: WorkoutLog[]): TrainingTotals {
+  let sets = 0;
+  let reps = 0;
+  let holdSeconds = 0;
+  const unique = new Set<string>();
+  for (const log of logs) {
+    for (const e of log.exercises) {
+      if (e.sets.length) unique.add(e.exerciseId);
+      for (const s of e.sets) {
+        sets += 1;
+        reps += s.reps ?? 0;
+        holdSeconds += s.seconds ?? 0;
+      }
+    }
+  }
+  return {
+    workouts: logs.length,
+    minutes: Math.round(logs.reduce((m, l) => m + l.durationSeconds / 60, 0)),
+    sets,
+    reps,
+    holdSeconds,
+    uniqueExercises: unique.size,
+  };
+}

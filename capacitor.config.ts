@@ -4,18 +4,18 @@ const config: CapacitorConfig = {
   appId: 'com.corpolivre.app',
   appName: 'Corpo Livre',
   webDir: 'dist',
-  backgroundColor: '#0c0f0a',
+  backgroundColor: '#09090f',
   android: {
     allowMixedContent: false,
     captureInput: true,
     webContentsDebuggingEnabled: false,
-    backgroundColor: '#0c0f0a',
+    backgroundColor: '#09090f',
   },
   plugins: {
     SplashScreen: {
       launchShowDuration: 700,
       launchAutoHide: true,
-      backgroundColor: '#0c0f0a',
+      backgroundColor: '#09090f',
       androidScaleType: 'CENTER_CROP',
       showSpinner: false,
       splashFullScreen: true,
@@ -23,7 +23,7 @@ const config: CapacitorConfig = {
     },
     StatusBar: {
       style: 'DARK',
-      backgroundColor: '#0c0f0a',
+      backgroundColor: '#09090f',
       overlaysWebView: false,
     },
     LocalNotifications: {

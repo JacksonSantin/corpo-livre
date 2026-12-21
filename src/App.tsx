@@ -64,7 +64,7 @@ export default function App() {
     document.documentElement.dataset.theme = settings.theme;
     document.documentElement.dataset.reducedMotion = String(settings.reducedMotion);
     const meta = document.querySelector('meta[name="theme-color"]');
-    meta?.setAttribute('content', settings.theme === 'dark' ? '#0c0f0a' : '#f4f6ef');
+    meta?.setAttribute('content', settings.theme === 'dark' ? '#09090f' : '#f2f0f8');
     void applyStatusBarTheme(settings.theme);
   }, [settings.theme, settings.reducedMotion]);
 

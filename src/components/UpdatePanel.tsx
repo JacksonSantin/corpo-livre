@@ -163,7 +163,7 @@ export function UpdatePanel() {
             </span>
           </div>
           {check?.ok && native && (
-            <span className={`pill ${hasUpdate ? 'pill-accent' : 'pill-accent-soft'}`}>
+            <span className={`pill ${hasUpdate ? 'pill-accent' : 'pill-done'}`}>
               {hasUpdate ? 'Nova versão' : 'Em dia'}
             </span>
           )}

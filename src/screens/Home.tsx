@@ -1,34 +1,88 @@
 import { useMemo } from 'react';
 import {
+  ArrowDownRight,
   ArrowRight,
+  ArrowUpRight,
   CalendarDays,
   Check,
   ChevronRight,
   Clock,
+  Dumbbell,
   Flame,
+  History,
   Info,
+  Layers,
+  Minus,
   Play,
   Sparkles,
-  Target,
-  TrendingUp,
+  Trophy,
   Zap,
 } from 'lucide-react';
-import { Humanoid } from '../components/Humanoid';
-import { ProgressBar, Ring, SectionHeader, StatTile } from '../components/ui';
+import { ExerciseFigure } from '../components/ExerciseFigure';
+import { figureFor } from '../data/figures';
+import { ProgressBar, Ring, SectionHeader } from '../components/ui';
 import { EXERCISE_MAP } from '../data/exercises';
-import { getNextSession } from '../lib/plan';
+import { getNextSession, getPhaseForWeek } from '../lib/plan';
 import {
+  DIFFICULTY_LABELS,
   TIPS,
   WEEKDAYS_SHORT,
-  formatDateLong,
-  formatDuration,
-  startOfWeek,
   addDays,
   dateKey,
+  formatDateLong,
+  formatDateShort,
+  formatDuration,
+  startOfWeek,
 } from '../lib/labels';
-import { levelInfo, streakInfo, weekActivity, weeklyXp } from '../lib/stats';
+import { levelInfo, streakInfo, totalSetsInLog, weekActivity } from '../lib/stats';
 import { useAppStore } from '../lib/store';
+import type { WorkoutLog } from '../types';
 import type { Tab } from '../types-ui';
+
+interface WeekTotals {
+  workouts: number;
+  sets: number;
+  minutes: number;
+  xp: number;
+}
+
+/** "2h25", "48 min": cabe nos indicadores compactos. */
+function compactDuration(totalSeconds: number): string {
+  const m = Math.round(totalSeconds / 60);
+  if (m < 60) return `${m} min`;
+  return `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}`;
+}
+
+function totalsBetween(logs: WorkoutLog[], from: Date, to: Date): WeekTotals {
+  const inRange = logs.filter((l) => {
+    const t = new Date(l.completedAt).getTime();
+    return t >= from.getTime() && t < to.getTime();
+  });
+  return {
+    workouts: inRange.length,
+    sets: inRange.reduce((sum, l) => sum + totalSetsInLog(l), 0),
+    minutes: Math.round(inRange.reduce((sum, l) => sum + l.durationSeconds, 0) / 60),
+    xp: inRange.reduce((sum, l) => sum + l.xp, 0),
+  };
+}
+
+/** Diferença real em relação à semana passada (sem inventar quando não há base de comparação). */
+function Delta({ now, before }: { now: number; before: number }) {
+  if (now === 0 && before === 0) return <span className="delta is-flat">sem dados</span>;
+  const diff = now - before;
+  if (diff === 0)
+    return (
+      <span className="delta is-flat">
+        <Minus size={11} /> igual
+      </span>
+    );
+  return (
+    <span className={`delta ${diff > 0 ? 'is-up' : 'is-down'}`}>
+      {diff > 0 ? <ArrowUpRight size={12} /> : <ArrowDownRight size={12} />}
+      {diff > 0 ? `+${diff}` : `−${Math.abs(diff)}`}
+    </span>
+  );
+}
 
 export function HomeScreen({
   onNavigate,
@@ -47,16 +101,29 @@ export function HomeScreen({
   const now = new Date();
   const next = useMemo(() => getNextSession(plan, logs), [plan, logs]);
   const activeSession = active ? plan.sessions.find((s) => s.id === active.sessionId) : null;
-  const level = levelInfo(logs.reduce((sum, l) => sum + l.xp, 0));
+  const totalXp = logs.reduce((sum, l) => sum + l.xp, 0);
+  const level = levelInfo(totalXp);
   const streak = streakInfo(logs, now);
   const week = weekActivity(logs, now);
-  const xpWeek = weeklyXp(logs);
-  const totalSets = logs.reduce((sum, l) => sum + l.exercises.reduce((a, e) => a + e.sets.length, 0), 0);
   const tip = TIPS[(logs.length + now.getDate()) % TIPS.length];
   const doneCount = plan.sessions.filter((s) => logs.some((l) => l.sessionId === s.id)).length;
+  const planProgress = doneCount / Math.max(1, plan.sessions.length);
   const monday = startOfWeek(now);
   const todayKey = dateKey(now);
   const trainedToday = logs.some((l) => dateKey(new Date(l.completedAt)) === todayKey);
+  const totalSeconds = logs.reduce((sum, l) => sum + l.durationSeconds, 0);
+  const firstName = profile.name.split(' ')[0];
+
+  const thisWeek = useMemo(() => totalsBetween(logs, monday, addDays(monday, 7)), [logs, monday.getTime()]); // eslint-disable-line react-hooks/exhaustive-deps
+  const lastWeek = useMemo(() => totalsBetween(logs, addDays(monday, -7), monday), [logs, monday.getTime()]); // eslint-disable-line react-hooks/exhaustive-deps
+  const recent = useMemo(
+    () => [...logs].sort((a, b) => b.completedAt.localeCompare(a.completedAt)).slice(0, 3),
+    [logs],
+  );
+
+  const heroSession = activeSession ?? next;
+  const phase = heroSession ? getPhaseForWeek(plan, heroSession.week) : null;
+  const heroMainCount = heroSession ? heroSession.items.filter((i) => i.block === 'principal').length : 0;
 
   const previewExercises = next
     ? next.items
@@ -67,91 +134,166 @@ export function HomeScreen({
     : [];
 
   const upcoming = next
-    ? plan.sessions
-        .filter((s) => s.id !== next.id && !logs.some((l) => l.sessionId === s.id))
-        .slice(0, 3)
+    ? plan.sessions.filter((s) => s.id !== next.id && !logs.some((l) => l.sessionId === s.id)).slice(0, 3)
     : [];
 
   const weekMinutes = week.reduce((sum, d) => sum + d.minutes, 0);
+  const weekTrainedDays = week.filter((d) => d.trained).length;
+
+  const greeting = (() => {
+    const h = now.getHours();
+    if (h < 12) return 'Bom dia';
+    if (h < 18) return 'Boa tarde';
+    return 'Boa noite';
+  })();
+  const motto = activeSession
+    ? 'Seu treino está esperando por você.'
+    : streak.current > 1
+      ? `${streak.current} dias seguidos. Não quebre a corrente.`
+      : streak.trainedToday
+        ? 'Treino de hoje feito. Bom trabalho!'
+        : logs.length === 0
+          ? 'Seu primeiro treino começa agora.'
+          : 'Bora manter a constância hoje.';
+
+  const heroId = activeSession ? 'agachamento' : next ? 'flexao' : 'handstand-parede';
 
   return (
     <div className="screen home-screen">
       <header className="home-head">
-        <div>
+        <div className="home-greeting">
           <div className="eyebrow">{formatDateLong(now)}</div>
           <h1>
-            Olá, <span className="text-accent">{profile.name.split(' ')[0]}</span>
+            {greeting}, <span className="text-gradient">{firstName}</span>
           </h1>
+          <p className="home-motto">{motto}</p>
         </div>
         <button type="button" className="avatar-chip" onClick={() => onNavigate('profile')} aria-label="Abrir perfil">
-          <Ring progress={level.progress} size={46} stroke={4}>
-            <span>{level.level}</span>
+          <Ring progress={level.progress} size={52} stroke={4}>
+            <span className="avatar-level">
+              <small>Nv</small>
+              {level.level}
+            </span>
           </Ring>
         </button>
       </header>
 
-      <section className="hero-card dark-card">
-        <div className="hero-copy">
-          {activeSession ? (
-            <>
-              <div className="eyebrow">
-                <span className="live-dot" /> Treino em andamento
-              </div>
-              <h2>{activeSession.title}</h2>
-              <p>{activeSession.emphasis}</p>
-              <div className="hero-meta">
-                <span>
-                  <Clock size={15} /> {formatDuration(active?.elapsedSeconds ?? 0)}
-                </span>
-                <span>
-                  <Check size={15} /> {active?.setsDone.length ?? 0} séries feitas
-                </span>
-              </div>
-              <button type="button" className="btn btn-primary btn-lg" onClick={() => onStart(activeSession.id)}>
-                <Play size={19} fill="currentColor" /> Continuar treino
-              </button>
-            </>
-          ) : next ? (
-            <>
-              <div className="eyebrow">
-                <span className="live-dot" /> {trainedToday ? 'Próximo treino' : 'Treino de hoje'}
-              </div>
-              <h2>{next.title}</h2>
-              <p>{next.emphasis}</p>
-              <div className="hero-meta">
-                <span>
-                  <Clock size={15} /> {next.estimatedMinutes} min
-                </span>
-                <span>
-                  <Flame size={15} /> Semana {next.week} de {plan.profile.weeks}
-                </span>
-              </div>
-              <button type="button" className="btn btn-primary btn-lg" onClick={() => onStart(next.id)}>
-                <Play size={19} fill="currentColor" /> {trainedToday ? 'Treinar novamente' : 'Começar treino'}
-              </button>
-            </>
-          ) : (
-            <>
-              <div className="eyebrow">
-                <Sparkles size={14} /> Plano concluído
-              </div>
-              <h2>Você completou o plano!</h2>
-              <p>
-                Foram {doneCount} treinos em {plan.profile.weeks} semanas. Reconfigure o plano para continuar evoluindo ou
-                repita qualquer treino na aba Plano.
-              </p>
-              <button type="button" className="btn btn-primary btn-lg" onClick={() => onNavigate('plan')}>
-                Ver meu plano <ArrowRight size={18} />
-              </button>
-            </>
-          )}
+      <section className={`hero-card dark-card ${activeSession ? 'is-live' : ''}`}>
+        <div className="hero-top">
+          <div className="hero-copy">
+            {activeSession ? (
+              <>
+                <div className="hero-label">
+                  <span className="live-dot" /> Treino em andamento
+                </div>
+                <h2>{activeSession.title}</h2>
+                <p>{activeSession.emphasis}</p>
+              </>
+            ) : next ? (
+              <>
+                <div className="hero-label">
+                  <span className="live-dot" /> {trainedToday ? 'Próximo treino' : 'Treino de hoje'}
+                </div>
+                <h2>{next.title}</h2>
+                <p>{next.emphasis}</p>
+              </>
+            ) : (
+              <>
+                <div className="hero-label">
+                  <Sparkles size={14} /> Plano concluído
+                </div>
+                <h2>Você completou o plano!</h2>
+                <p>
+                  Foram {doneCount} treinos em {plan.profile.weeks} semanas. Reconfigure o plano para continuar
+                  evoluindo ou repita qualquer treino na aba Plano.
+                </p>
+              </>
+            )}
+          </div>
+          <div className="hero-art">
+            <div className="stage-glow" />
+            <ExerciseFigure figure={figureFor(heroId)} name={EXERCISE_MAP[heroId].name} captions={false} />
+          </div>
         </div>
-        <div className="hero-art">
-          <div className="stage-glow" />
-          <Humanoid
-            animation={activeSession ? 'squat' : next?.isTest ? 'pushup' : next ? 'pushup' : 'handstand'}
-            label="Boneco animado do próximo exercício"
-          />
+
+        {heroSession && (
+          <div className="hero-meta">
+            {activeSession ? (
+              <>
+                <span>
+                  <Clock size={14} /> {formatDuration(active?.elapsedSeconds ?? 0)}
+                </span>
+                <span>
+                  <Check size={14} /> {active?.setsDone.length ?? 0} séries feitas
+                </span>
+              </>
+            ) : (
+              <>
+                <span>
+                  <Clock size={14} /> {heroSession.estimatedMinutes} min
+                </span>
+                <span>
+                  <Layers size={14} /> {heroMainCount} exercícios
+                </span>
+                <span>
+                  <Flame size={14} /> Semana {heroSession.week} de {plan.profile.weeks}
+                </span>
+              </>
+            )}
+          </div>
+        )}
+
+        {activeSession ? (
+          <button type="button" className="btn btn-primary btn-lg btn-block hero-cta" onClick={() => onStart(activeSession.id)}>
+            <Play size={19} fill="currentColor" /> Continuar treino
+          </button>
+        ) : next ? (
+          <button type="button" className="btn btn-primary btn-lg btn-block hero-cta" onClick={() => onStart(next.id)}>
+            <Play size={19} fill="currentColor" /> {trainedToday ? 'Treinar novamente' : 'Começar treino'}
+          </button>
+        ) : (
+          <button type="button" className="btn btn-primary btn-lg btn-block hero-cta" onClick={() => onNavigate('plan')}>
+            Ver meu plano <ArrowRight size={18} />
+          </button>
+        )}
+      </section>
+
+      <section className="card summary-card" aria-label="Resumo do progresso">
+        <div className="summary-top">
+          <div className="summary-ring">
+            <Ring progress={planProgress} size={84} stroke={8}>
+              <span className="summary-ring-value">
+                <strong>{Math.round(planProgress * 100)}%</strong>
+                <small>do plano</small>
+              </span>
+            </Ring>
+          </div>
+          <div className="summary-copy">
+            <div className="eyebrow">{phase ? `Fase · ${phase.name}` : 'Seu plano'}</div>
+            <h3>
+              {doneCount} de {plan.sessions.length} treinos
+            </h3>
+            <p>
+              {plan.profile.daysPerWeek}× por semana · {plan.profile.weeks} semanas
+            </p>
+          </div>
+        </div>
+        <div className="summary-metrics">
+          <div>
+            <Dumbbell size={15} />
+            <strong>{logs.length}</strong>
+            <span>{logs.length === 1 ? 'treino feito' : 'treinos feitos'}</span>
+          </div>
+          <div>
+            <Flame size={15} />
+            <strong>{streak.current}</strong>
+            <span>{streak.current === 1 ? 'dia seguido' : 'dias seguidos'}</span>
+          </div>
+          <div>
+            <Clock size={15} />
+            <strong>{compactDuration(totalSeconds)}</strong>
+            <span>de treino</span>
+          </div>
         </div>
       </section>
 
@@ -171,53 +313,61 @@ export function HomeScreen({
             return (
               <div key={day.label} className={`week-day ${day.trained ? 'is-trained' : ''} ${isToday ? 'is-today' : ''}`}>
                 <span>{day.label}</span>
-                <em>{day.trained ? <Check size={15} /> : isToday ? <span className="today-dot" /> : null}</em>
+                <em>{day.trained ? <Check size={15} strokeWidth={3} /> : isToday ? <span className="today-dot" /> : null}</em>
               </div>
             );
           })}
         </div>
         <div className="week-progress-copy">
           <span>
-            {logs.length} treinos concluídos · {totalSets} séries
+            {weekTrainedDays} {weekTrainedDays === 1 ? 'dia treinado' : 'dias treinados'} nesta semana
           </span>
           <strong>{plan.summary.weeklyVolumeLabel.split('•')[0].trim()} por semana</strong>
         </div>
       </section>
 
-      <section className="stat-grid">
-        <StatTile
-          icon={<Flame size={19} />}
-          label="Sequência atual"
-          value={`${streak.current} ${streak.current === 1 ? 'dia' : 'dias'}`}
-          hint={streak.current > 0 ? `Recorde: ${streak.best} dias` : 'Treine hoje para começar'}
-          tone="orange"
-        />
-        <StatTile
-          icon={<Zap size={19} />}
-          label="XP nesta semana"
-          value={`${xpWeek} XP`}
-          hint={`Nível ${level.level} · ${level.title}`}
-        />
-        <StatTile
-          icon={<Target size={19} />}
-          label="Treinos do plano"
-          value={`${doneCount}/${plan.sessions.length}`}
-          hint={`${Math.round((doneCount / Math.max(1, plan.sessions.length)) * 100)}% concluído`}
-          tone="blue"
-        />
-        <StatTile
-          icon={<TrendingUp size={19} />}
-          label="Próximo nível"
-          value={`${Math.max(0, level.nextLevelXp - level.xp)} XP`}
-          hint={`${Math.round(level.progress * 100)}% até o nível ${level.level + 1}`}
-          tone="pink"
-        />
+      <section className="card evolution-card">
+        <div className="card-head">
+          <div>
+            <div className="eyebrow">Evolução</div>
+            <h3>Esta semana × anterior</h3>
+          </div>
+          <span className="pill pill-accent-soft">
+            <Zap size={12} /> {thisWeek.xp} XP
+          </span>
+        </div>
+        <div className="evolution-grid">
+          <div className="evo-cell">
+            <span className="evo-label">Treinos</span>
+            <strong>{thisWeek.workouts}</strong>
+            <Delta now={thisWeek.workouts} before={lastWeek.workouts} />
+          </div>
+          <div className="evo-cell">
+            <span className="evo-label">Séries</span>
+            <strong>{thisWeek.sets}</strong>
+            <Delta now={thisWeek.sets} before={lastWeek.sets} />
+          </div>
+          <div className="evo-cell">
+            <span className="evo-label">Minutos</span>
+            <strong>{thisWeek.minutes}</strong>
+            <Delta now={thisWeek.minutes} before={lastWeek.minutes} />
+          </div>
+        </div>
+        <div className="level-row">
+          <div className="level-row-top">
+            <span>
+              <Trophy size={14} /> Nível {level.level} · {level.title}
+            </span>
+            <span className="muted">{Math.max(0, level.nextLevelXp - level.xp)} XP para o nível {level.level + 1}</span>
+          </div>
+          <ProgressBar value={level.progress} height={7} />
+        </div>
       </section>
 
       {next && previewExercises.length > 0 && (
         <section className="home-section">
           <SectionHeader
-            eyebrow="Aquecimento + principal + finalização"
+            eyebrow="Prévia do treino"
             title="O que tem no treino"
             action={
               <button type="button" className="link-btn" onClick={() => onNavigate('plan')}>
@@ -229,13 +379,16 @@ export function HomeScreen({
             {previewExercises.map(({ item, ex }) => (
               <button type="button" key={ex.id} className="compact-row" onClick={() => onOpenExercise(ex.id)}>
                 <span className="compact-thumb">
-                  <Humanoid animation={ex.animation} label={`Demonstração de ${ex.name}`} />
+                  <ExerciseFigure figure={figureFor(ex.id)} name={ex.name} captions={false} interactive={false} />
                 </span>
                 <span className="compact-row-copy">
                   <strong>{ex.name}</strong>
-                  <span>
-                    {item.sets} séries · {ex.unit === 'seconds' ? `${item.seconds ?? 30}s` : `${item.reps ?? 8} reps`}
-                    {item.perSide ? ' por lado' : ''}
+                  <span className="compact-row-meta">
+                    <span className="set-chip">
+                      {item.sets} × {ex.unit === 'seconds' ? `${item.seconds ?? 30}s` : `${item.reps ?? 8}`}
+                      {item.perSide ? ' /lado' : ''}
+                    </span>
+                    <span>{ex.muscles.slice(0, 2).join(' · ')}</span>
                   </span>
                 </span>
                 <ChevronRight size={18} className="muted" />
@@ -247,6 +400,43 @@ export function HomeScreen({
           </div>
         </section>
       )}
+
+      <section className="home-section">
+        <SectionHeader
+          eyebrow="Histórico"
+          title="Últimos treinos"
+          action={
+            recent.length > 0 ? (
+              <button type="button" className="link-btn" onClick={() => onNavigate('progress')}>
+                Ver tudo <ChevronRight size={16} />
+              </button>
+            ) : undefined
+          }
+        />
+        {recent.length > 0 ? (
+          <div className="card recent-list">
+            {recent.map((log) => (
+              <div className="recent-row" key={log.id}>
+                <span className="recent-icon">
+                  <Check size={16} strokeWidth={3} />
+                </span>
+                <span className="recent-copy">
+                  <strong>{log.title}</strong>
+                  <span>
+                    {formatDateShort(log.completedAt)} · {formatDuration(log.durationSeconds)} · {totalSetsInLog(log)} séries
+                  </span>
+                </span>
+                <span className={`pill pill-diff-${log.difficulty}`}>{DIFFICULTY_LABELS[log.difficulty]}</span>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="card recent-empty">
+            <History size={20} />
+            <p>Seu histórico aparece aqui depois do primeiro treino concluído.</p>
+          </div>
+        )}
+      </section>
 
       {upcoming.length > 0 && (
         <section className="home-section">
@@ -280,7 +470,6 @@ export function HomeScreen({
         </div>
       </section>
 
-      <ProgressBar value={level.progress} />
       <p className="micro-note center">
         Nível {level.level} · {level.title} — {level.xp} XP acumulados
       </p>

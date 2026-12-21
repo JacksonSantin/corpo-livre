@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   CalendarDays,
+  Dumbbell,
+  Layers,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -16,8 +18,8 @@ import {
   Target,
   Zap,
 } from 'lucide-react';
-import { Humanoid } from '../components/Humanoid';
-import { coverTime } from '../data/animations';
+import { ExerciseFigure } from '../components/ExerciseFigure';
+import { figureFor } from '../data/figures';
 import { SectionHeader } from '../components/ui';
 import { EXERCISE_MAP } from '../data/exercises';
 import { getNextSession, getPhaseForWeek } from '../lib/plan';
@@ -31,6 +33,8 @@ function itemLabel(item: PlanItem): string {
   const target = ex.unit === 'seconds' ? `${item.seconds ?? 30}s` : `${item.reps ?? 8} reps`;
   return `${item.sets} × ${target}${item.perSide ? ' / lado' : ''}`;
 }
+
+const INTENSITY_LABELS = { 1: 'Leve', 2: 'Moderada', 3: 'Intensa' } as const;
 
 function SessionCard({
   session,
@@ -47,9 +51,14 @@ function SessionCard({
 }) {
   const [open, setOpen] = useState(isNext);
   const log = [...logs].reverse().find((l) => l.sessionId === session.id);
-  const first = session.items.find((i) => i.block === 'principal');
+  const mainItems = session.items.filter((i) => i.block === 'principal');
+  const first = mainItems[0];
   const firstEx = first ? EXERCISE_MAP[first.exerciseId] : null;
-  const mainCount = session.items.filter((i) => i.block === 'principal').length;
+  const mainCount = mainItems.length;
+  const totalSets = session.items.reduce((sum, i) => sum + i.sets, 0);
+  const muscles = Array.from(
+    new Set(mainItems.flatMap((i) => EXERCISE_MAP[i.exerciseId]?.muscles ?? [])),
+  ).slice(0, 3);
   return (
     <article
       className={`session-card ${done ? 'is-done' : ''} ${isNext ? 'is-next' : ''} ${session.isTest ? 'is-test' : ''}`}
@@ -64,8 +73,8 @@ function SessionCard({
           aria-label={`Ver exercícios de ${session.title}`}
         >
           <span className="session-day">
-            <strong>{WEEKDAYS_LONG[session.dayIndex].slice(0, 3)}</strong>
-            <span>S{session.week}</span>
+            {done ? <Check size={18} strokeWidth={3} /> : <strong>{WEEKDAYS_LONG[session.dayIndex].slice(0, 3)}</strong>}
+            <span>{done ? WEEKDAYS_LONG[session.dayIndex].slice(0, 3) : `S${session.week}`}</span>
           </span>
           <span className="session-info">
             <span className="session-badges">
@@ -81,25 +90,46 @@ function SessionCard({
                   <Target size={12} /> Teste
                 </span>
               )}
-              <span className="intensity-dots" aria-label={`Intensidade ${session.intensity} de 3`}>
-                {[1, 2, 3].map((n) => (
-                  <i key={n} className={n <= session.intensity ? 'is-on' : ''} />
-                ))}
+              <span
+                className={`intensity intensity-${session.intensity}`}
+                aria-label={`Intensidade ${session.intensity} de 3`}
+              >
+                <span className="intensity-bars" aria-hidden="true">
+                  {[1, 2, 3].map((n) => (
+                    <i key={n} className={n <= session.intensity ? 'is-on' : ''} />
+                  ))}
+                </span>
+                {INTENSITY_LABELS[session.intensity]}
               </span>
             </span>
             <strong className="session-title">{session.title}</strong>
             <span className="session-emphasis">{session.emphasis}</span>
             <span className="session-meta">
-              <Clock size={14} /> ~{session.estimatedMinutes} min · {mainCount} exercícios
-              {log ? ` · concluído em ${formatDateShort(log.completedAt)}` : ''}
+              <span>
+                <Clock size={13} /> ~{session.estimatedMinutes} min
+              </span>
+              <span>
+                <Layers size={13} /> {mainCount} exercícios
+              </span>
+              <span>
+                <Dumbbell size={13} /> {totalSets} séries
+              </span>
             </span>
+            {muscles.length > 0 && (
+              <span className="session-muscles">
+                {muscles.map((m) => (
+                  <em key={m}>{m}</em>
+                ))}
+              </span>
+            )}
+            {log && <span className="session-done-note">Concluído em {formatDateShort(log.completedAt)}</span>}
           </span>
           <ChevronDown size={18} className={`session-chevron ${open ? 'is-open' : ''}`} />
         </button>
         <div className="session-actions">
           {firstEx && (
             <div className="session-thumb" aria-hidden="true">
-              <Humanoid animation={firstEx.animation} playing={false} scrub={coverTime(firstEx.animation)} />
+              <ExerciseFigure figure={figureFor(firstEx.id)} name={firstEx.name} still captions={false} interactive={false} />
             </div>
           )}
           <button
@@ -118,19 +148,23 @@ function SessionCard({
             if (!items.length) return null;
             const titles = { aquecimento: 'Aquecimento', principal: 'Treino principal', finalizacao: 'Volta à calma' };
             return (
-              <div className="session-block" key={block}>
-                <div className="eyebrow">{titles[block]}</div>
+              <div className={`session-block block-${block}`} key={block}>
+                <div className="eyebrow">
+                  <span className="block-dot" /> {titles[block]}
+                </div>
                 <ul className="session-item-list">
                   {items.map((item) => {
                     const ex = EXERCISE_MAP[item.exerciseId];
                     if (!ex) return null;
                     return (
                       <li key={`${block}-${item.exerciseId}`}>
-                        <span className="item-dot" />
+                        <span className="item-thumb" aria-hidden="true">
+                          <ExerciseFigure figure={figureFor(ex.id)} name={ex.name} still captions={false} interactive={false} />
+                        </span>
                         <div>
                           <strong>{ex.name}</strong>
                           <span>
-                            {itemLabel(item)} · descanso {item.restSeconds}s
+                            <b className="item-sets">{itemLabel(item)}</b> · descanso {item.restSeconds}s
                             {item.note ? ` — ${item.note}` : ''}
                           </span>
                         </div>
@@ -223,7 +257,7 @@ export function PlanScreen({
             <Clock size={15} /> {plan.profile.sessionMinutes} min por treino
           </span>
           <span>
-            <Zap size={15} /> {plan.summary.totalSessions} treinos
+            <Zap size={15} /> {doneCount}/{plan.summary.totalSessions} treinos
           </span>
         </div>
         {activeSession && (
@@ -244,6 +278,9 @@ export function PlanScreen({
         <div className="phase-track">
           {plan.phases.map((p, i) => {
             const isActive = selectedWeek >= p.startWeek && selectedWeek <= p.endWeek;
+            const pSessions = plan.sessions.filter((s) => s.week >= p.startWeek && s.week <= p.endWeek);
+            const pDone = pSessions.filter((s) => doneIds.has(s.id)).length;
+            const pProgress = pDone / Math.max(1, pSessions.length);
             return (
               <button
                 type="button"
@@ -251,12 +288,15 @@ export function PlanScreen({
                 className={`phase-chip ${isActive ? 'is-active' : ''}`}
                 onClick={() => jumpToWeek(p.startWeek)}
               >
-                <span className="phase-num">{i + 1}</span>
-                <span>
+                <span className="phase-num">{pProgress >= 1 ? <Check size={14} strokeWidth={3} /> : i + 1}</span>
+                <span className="phase-copy">
                   <strong>{p.name}</strong>
                   <em>
-                    Sem {p.startWeek}–{p.endWeek}
+                    Sem {p.startWeek}–{p.endWeek} · {pDone}/{pSessions.length}
                   </em>
+                  <span className="phase-bar" aria-hidden="true">
+                    <span style={{ width: `${Math.round(pProgress * 100)}%` }} />
+                  </span>
                 </span>
               </button>
             );
@@ -314,6 +354,9 @@ export function PlanScreen({
                   {completed === wSessions.length ? <Check size={12} /> : null}
                   {isDeload ? 'leve' : isTestWeek ? 'teste' : hasNext ? 'atual' : `${completed}/${wSessions.length}`}
                 </em>
+                <span className="week-pill-bar" aria-hidden="true">
+                  <span style={{ width: `${Math.round((completed / Math.max(1, wSessions.length)) * 100)}%` }} />
+                </span>
               </button>
             );
           })}
@@ -402,21 +445,30 @@ export function PlanScreen({
 function RingBig({ value }: { value: number }) {
   const r = 34;
   const c = 2 * Math.PI * r;
-  const pct = Math.round(Math.min(1, Math.max(0, value)) * 100);
+  const clamped = Math.min(1, Math.max(0, value));
+  const pct = Math.round(clamped * 100);
   return (
     <div className="ring-big">
       <svg viewBox="0 0 88 88" width="88" height="88" aria-hidden="true">
-        <circle cx="44" cy="44" r={r} fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth="8" />
+        <defs>
+          <linearGradient id="plan-ring-grad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#ff9a52" />
+            <stop offset="55%" stopColor="#ff6b3d" />
+            <stop offset="100%" stopColor="#ff4566" />
+          </linearGradient>
+        </defs>
+        <circle cx="44" cy="44" r={r} fill="none" stroke="var(--ring-track)" strokeWidth="8" />
         <circle
+          className="ring-big-arc"
           cx="44"
           cy="44"
           r={r}
           fill="none"
-          stroke="var(--accent)"
+          stroke="url(#plan-ring-grad)"
           strokeWidth="8"
           strokeLinecap="round"
           strokeDasharray={c}
-          strokeDashoffset={c * (1 - Math.min(1, Math.max(0, value)))}
+          strokeDashoffset={c * (1 - clamped)}
           transform="rotate(-90 44 44)"
         />
       </svg>

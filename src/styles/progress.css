@@ -1,0 +1,1082 @@
+/* ───────────── Progresso ───────────── */
+.progress-screen .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.progress-screen .svg-defs {
+  position: absolute;
+}
+
+/* Nível + sequência + plano */
+.level-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 18px;
+}
+
+.level-main {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.level-ring-wrap {
+  position: relative;
+  filter: drop-shadow(0 8px 18px var(--accent-glow));
+}
+
+.level-ring-text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+  color: var(--text);
+}
+
+.level-ring-text strong {
+  font-family: var(--font-display);
+  font-size: 32px;
+  letter-spacing: -0.04em;
+}
+
+.level-ring-text span {
+  font-size: 9.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+  margin-top: 3px;
+}
+
+.level-card-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.level-card-copy .eyebrow {
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+
+.level-card-copy h2 {
+  font-size: 23px;
+}
+
+.level-card-copy p {
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.level-strip {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+}
+
+.level-streak,
+.level-plan {
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+}
+
+.level-streak {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.level-streak-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--grad-amber);
+  color: #2a1700;
+}
+
+.level-streak strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 16px;
+  line-height: 1.1;
+}
+
+.level-streak span {
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+.level-plan {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+}
+
+.level-plan-top {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.level-plan-top strong {
+  font-family: var(--font-display);
+  font-size: 15px;
+  color: var(--text);
+}
+
+/* Indicadores */
+.progress-screen .stat-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.totals-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border-radius: 20px;
+  padding: 12px 4px;
+}
+
+.totals-strip > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  text-align: center;
+  padding: 0 4px;
+}
+
+.totals-strip > div + div {
+  border-left: 1px solid var(--line);
+}
+
+.totals-strip svg {
+  color: var(--indigo);
+  margin-bottom: 3px;
+}
+
+.totals-strip strong {
+  font-family: var(--font-display);
+  font-size: 17px;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.totals-strip span {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+/* ───── Gráficos: peças comuns ───── */
+.chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.chart-grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.chart-tick,
+.chart-x {
+  fill: var(--faint);
+  font-family: var(--font-body);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.chart-x.is-on {
+  fill: var(--text);
+}
+
+.chart-avg {
+  stroke: var(--muted);
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+  opacity: 0.7;
+}
+
+.chart-hit {
+  fill: transparent;
+  cursor: pointer;
+}
+
+.chart-empty-bar {
+  fill: var(--line-strong);
+}
+
+.chart-hint {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--faint);
+  white-space: nowrap;
+}
+
+.chart-card {
+  padding: 16px 16px 12px;
+}
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-bottom: 12px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.chart-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.swatch {
+  display: inline-block;
+  width: 14px;
+  height: 6px;
+  border-radius: 3px;
+}
+
+.swatch-current {
+  background: var(--grad-cool);
+}
+
+.swatch-previous {
+  background: var(--glass-3);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+/* ───── Frequência semanal ───── */
+.trend {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.trend-readout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+
+.trend-readout strong {
+  font-family: var(--font-display);
+  font-size: 30px;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.trend-readout strong span {
+  font-size: 14px;
+  letter-spacing: -0.01em;
+  color: var(--muted);
+}
+
+.trend-readout em {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.trend-readout small {
+  flex-basis: 100%;
+  font-size: 11px;
+  color: var(--faint);
+}
+
+.trend-bar {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: barRise 0.7s var(--ease-out) both;
+}
+
+.trend-bar path {
+  opacity: 0.42;
+  transition: opacity 0.25s ease;
+}
+
+.trend-bar.is-selected path {
+  opacity: 1;
+  filter: drop-shadow(0 4px 10px var(--accent-glow));
+}
+
+@keyframes barRise {
+  from {
+    transform: scaleY(0);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+/* ───── Atividade da semana ───── */
+.week-activity-card {
+  padding: 16px;
+}
+
+.week-activity-card .card-head > .muted {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.bar-chart {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 8px;
+  align-items: end;
+}
+
+.bar-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.bar-value {
+  height: 14px;
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--text-soft);
+}
+
+.bar-track {
+  position: relative;
+  width: 100%;
+  max-width: 30px;
+  height: 78px;
+  border-radius: 10px;
+  background: var(--glass-2);
+  border: 1px solid var(--line);
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+}
+
+.bar-fill {
+  width: 100%;
+  border-radius: 8px 8px 4px 4px;
+  transform-origin: bottom;
+  animation: barRise 0.7s var(--ease-out) both;
+}
+
+.bar-fill.is-trained {
+  background: var(--grad-primary);
+  box-shadow: 0 0 14px -2px var(--accent-glow);
+}
+
+.bar-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--faint);
+}
+
+.bar-label.is-trained {
+  color: var(--text);
+}
+
+.bar-col.is-today .bar-track {
+  border-color: var(--accent-line);
+}
+
+.bar-col.is-today .bar-label {
+  color: var(--accent);
+}
+
+/* ───── Grupos musculares ───── */
+.muscle-list {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.muscle-row {
+  animation: riseIn 0.5s var(--ease-out) both;
+}
+
+.muscle-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.muscle-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-soft);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.muscle-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.muscle-value strong {
+  font-family: var(--font-display);
+  font-size: 15px;
+  color: var(--text);
+}
+
+.muscle-delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  margin-left: 4px;
+  padding: 2px 6px 2px 4px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 800;
+  background: var(--glass-2);
+  color: var(--muted);
+}
+
+.muscle-delta.is-up {
+  background: var(--mint-soft);
+  color: var(--mint);
+}
+
+.muscle-delta.is-down {
+  background: var(--rose-soft);
+  color: var(--rose);
+}
+
+.muscle-track {
+  position: relative;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--ring-track);
+}
+
+.muscle-prev,
+.muscle-bar {
+  position: absolute;
+  left: 0;
+  border-radius: 999px;
+  transform-origin: left center;
+  animation: growX 0.8s var(--ease-out) both;
+}
+
+.muscle-prev {
+  top: -2px;
+  bottom: -2px;
+  background: var(--glass-3);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+.muscle-bar {
+  top: 0;
+  bottom: 0;
+  background: var(--grad-cool);
+  /* Anel de 2 px da superfície separa a barra atual da anterior. */
+  box-shadow: 0 0 0 2px var(--bg);
+}
+
+/* ───── Peso ───── */
+.progress-section .section-head {
+  margin-bottom: 12px;
+}
+
+.weight-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.weight-chart-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.weight-chart-head strong {
+  display: block;
+  margin-top: 4px;
+  font-family: var(--font-display);
+  font-size: 30px;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.weight-chart-head strong span {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.trend-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  background: var(--glass-2);
+  color: var(--text-soft);
+  white-space: nowrap;
+}
+
+.trend-pill.is-good {
+  background: var(--mint-soft);
+  color: var(--mint);
+}
+
+.trend-pill.is-warn {
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+
+.weight-line {
+  fill: none;
+  stroke: var(--indigo);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: drawLine 1.1s var(--ease-out) 0.1s forwards;
+}
+
+.weight-area {
+  animation: fadeIn 0.9s ease 0.4s both;
+}
+
+@keyframes drawLine {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.weight-dot {
+  fill: var(--bg);
+  stroke: var(--indigo);
+  stroke-width: 2;
+  transition: r 0.2s ease;
+}
+
+.weight-dot.is-on {
+  fill: var(--indigo);
+  stroke: var(--bg);
+  stroke-width: 2;
+}
+
+.chart-cross {
+  stroke: var(--line-strong);
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+}
+
+.weight-axis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--faint);
+}
+
+.weight-axis-range {
+  color: var(--muted);
+}
+
+.weight-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.weight-input {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.weight-input > span {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-soft);
+}
+
+.weight-input > div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 46px;
+  padding: 0 14px;
+  border-radius: 14px;
+  background: var(--glass-2);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-highlight);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.weight-input > div:focus-within {
+  border-color: var(--accent-line);
+  box-shadow: 0 0 0 4px var(--accent-soft);
+}
+
+.weight-input input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.weight-input input:focus {
+  outline: none;
+}
+
+.weight-input em {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.weight-form .btn {
+  height: 46px;
+}
+
+.weight-form .btn.is-done {
+  background: var(--grad-mint);
+  color: #03241a;
+  box-shadow: 0 10px 24px -10px var(--mint);
+  animation: popIn 0.4s var(--ease-spring);
+}
+
+.weight-history {
+  display: flex;
+  flex-direction: column;
+}
+
+.weight-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 2px;
+  font-size: 12.5px;
+}
+
+.weight-row + .weight-row {
+  border-top: 1px solid var(--line);
+}
+
+.weight-row span {
+  flex: 1;
+  color: var(--muted);
+}
+
+.weight-row strong {
+  font-family: var(--font-display);
+  font-size: 14px;
+}
+
+.weight-card .micro-note {
+  margin-top: -2px;
+}
+
+/* ───── Estados vazios ───── */
+.empty-inline {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.empty-inline-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--indigo-soft);
+  color: var(--indigo);
+}
+
+.empty-inline-icon.is-amber {
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+
+.progress-screen .empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 26px 20px;
+}
+
+.progress-screen .empty-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent-soft);
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+
+.progress-screen .empty-state h3 {
+  font-size: 17px;
+}
+
+.progress-screen .empty-state p {
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.5;
+  margin-bottom: 6px;
+}
+
+/* ───── Recordes ───── */
+.records-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.record-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 18px;
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-highlight);
+  min-width: 0;
+}
+
+.record-card.is-top {
+  grid-column: 1 / -1;
+  padding: 14px;
+  background:
+    radial-gradient(120% 140% at 100% 0%, var(--amber-soft), transparent 60%),
+    var(--glass);
+  border-color: var(--amber-line);
+  box-shadow: var(--shadow-1), var(--glass-highlight);
+}
+
+.record-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+
+.record-card.is-top .record-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: var(--grad-amber);
+  color: #2a1700;
+}
+
+.record-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.record-copy strong {
+  font-family: var(--font-display);
+  font-size: 19px;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+
+.record-card.is-top .record-copy strong {
+  font-size: 26px;
+}
+
+.record-copy strong small {
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0;
+}
+
+.record-copy span {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-soft);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.record-copy em {
+  font-size: 10px;
+  color: var(--faint);
+}
+
+/* ───── Conquistas ───── */
+.badge-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.badge-card {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 14px;
+  border-radius: 20px;
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-highlight);
+  min-width: 0;
+}
+
+.badge-card.is-unlocked {
+  border-color: var(--accent-line);
+  background:
+    radial-gradient(110% 90% at 0% 0%, var(--accent-soft), transparent 60%),
+    var(--glass);
+  box-shadow: var(--shadow-1), var(--glass-highlight);
+}
+
+.badge-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 8px;
+  background: var(--glass-2);
+  color: var(--faint);
+  border: 1px solid var(--line);
+}
+
+.badge-card.is-unlocked .badge-icon {
+  background: var(--grad-primary);
+  color: var(--accent-ink);
+  border-color: transparent;
+  box-shadow: 0 8px 18px -8px var(--accent-glow);
+  animation: popIn 0.5s var(--ease-spring) both;
+}
+
+.badge-card strong {
+  font-family: var(--font-display);
+  font-size: 14.5px;
+  line-height: 1.15;
+}
+
+.badge-card > span:not(.badge-icon):not(.badge-unlocked) {
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.badge-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.badge-progress em {
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--faint);
+}
+
+.badge-unlocked {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 8px;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--accent);
+}
+
+/* ───── Histórico: linha do tempo dentro de um único card ───── */
+.history-list {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 14px;
+}
+
+.history-row {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  padding: 12px 0;
+}
+
+.history-row + .history-row {
+  border-top: 1px solid var(--line);
+}
+
+/* Fio da linha do tempo ligando os marcadores. */
+.history-row:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 14px;
+  top: 42px;
+  bottom: -12px;
+  width: 1px;
+  background: linear-gradient(var(--mint-soft), transparent);
+}
+
+.history-check {
+  position: relative;
+  width: 29px;
+  height: 29px;
+  border-radius: 10px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--mint-soft);
+  color: var(--mint);
+}
+
+.history-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.history-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.history-top strong {
+  font-size: 14px;
+  font-weight: 800;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.history-top time {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--faint);
+}
+
+.history-copy > span:not(.history-tags) {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.history-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 3px;
+}
+
+.history-tags em:not(.pill) {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--faint);
+}
+
+@media (max-width: 350px) {
+  .totals-strip strong {
+    font-size: 15px;
+  }
+  .level-strip {
+    grid-template-columns: 1fr;
+  }
+}
+
+.trend-plot {
+  position: relative;
+}
+
+.chart-empty-note {
+  position: absolute;
+  left: 50%;
+  top: 38%;
+  transform: translate(-50%, -50%);
+  width: 78%;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--glass-2);
+  border: 1px solid var(--glass-border);
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--muted);
+  text-align: center;
+}
+
+.chart-empty-note.is-inline {
+  position: static;
+  transform: none;
+  width: auto;
+  margin-top: 10px;
+}

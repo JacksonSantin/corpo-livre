@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
+  ChevronLeft,
   Check,
   CheckCircle2,
   ChevronRight,
@@ -21,15 +22,34 @@ import {
   Zap,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
-import { Humanoid } from './Humanoid';
+import { ExerciseFigure } from './ExerciseFigure';
 import { Ring, Sheet } from './ui';
 import { EXERCISE_MAP } from '../data/exercises';
-import { coverTime } from '../data/animations';
+import { figureFor } from '../data/figures';
 import { formatMinutes } from '../lib/labels';
 import { hapticTap, playCue } from '../lib/native';
 import { workoutCalories, workoutXp } from '../lib/stats';
 import { useAppStore } from '../lib/store';
 import type { Difficulty, DoneSet, PlanSession, PlanItem, WorkoutLog } from '../types';
+
+/** Gradiente brasa usado nos anéis (referenciado por url(#player-ember)). */
+function PlayerDefs() {
+  return (
+    <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id="player-ember" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#ff9a52" />
+          <stop offset="50%" stopColor="#ff6b3d" />
+          <stop offset="100%" stopColor="#ff4566" />
+        </linearGradient>
+        <linearGradient id="player-mint" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#5af0bd" />
+          <stop offset="100%" stopColor="#22c993" />
+        </linearGradient>
+      </defs>
+    </svg>
+  );
+}
 
 const BLOCK_LABEL = { aquecimento: 'Aquecimento', principal: 'Treino principal', finalizacao: 'Volta à calma' } as const;
 
@@ -80,6 +100,7 @@ export function WorkoutPlayer({
   const [note, setNote] = useState('');
   const [showExit, setShowExit] = useState(false);
   const [finalSetResult, setFinalSetResult] = useState<DoneSet[] | null>(active?.saved ? active.setsDone : null);
+  const [lastDone, setLastDone] = useState<{ n: number; of: number } | null>(null);
   const busyRef = useRef(false);
   const firedRestCue = useRef<number>(-1);
 
@@ -92,9 +113,10 @@ export function WorkoutPlayer({
   const currentItem: PlanItem | undefined = items[itemIndex];
   const currentEx = currentItem ? EXERCISE_MAP[currentItem.exerciseId] : undefined;
   const nextItem = items[itemIndex + 1];
-  const nextAnim = (nextItem ? EXERCISE_MAP[nextItem.exerciseId]?.animation : undefined) ?? currentEx?.animation ?? 'pushup';
   const setsDone = active?.setsDone ?? [];
   const itemSetsDone = currentItem ? setsDone.filter((s) => s.exerciseId === currentItem.exerciseId).length : 0;
+  /** Ao voltar para um exercício já concluído, não registra séries além do planejado. */
+  const itemComplete = !!currentItem && itemSetsDone >= currentItem.sets;
   const targetSeconds = currentItem?.seconds ?? (currentEx?.unit === 'seconds' ? 30 : 0);
   const plannedReps = currentItem?.reps ?? 8;
   const secondsLeft = Math.max(0, targetSeconds - workElapsed);
@@ -146,13 +168,13 @@ export function WorkoutPlayer({
   const pausedRef = useRef(paused);
   pausedRef.current = paused;
   useEffect(() => {
-    if (finishing || saved || rest || !currentItem || !currentEx) return;
+    if (finishing || saved || rest || !currentItem || !currentEx || itemComplete) return;
     const id = window.setInterval(() => {
       if (pausedRef.current) return;
       setWorkElapsed((w) => (currentEx.unit === 'seconds' ? Math.min(targetSeconds, w + 1) : w + 1));
     }, 1000);
     return () => window.clearInterval(id);
-  }, [finishing, saved, rest, currentEx, targetSeconds, itemIndex]);
+  }, [finishing, saved, rest, currentEx, targetSeconds, itemIndex, itemComplete]);
 
   // Timer de descanso.
   const restTotal = rest?.total ?? 0;
@@ -198,6 +220,7 @@ export function WorkoutPlayer({
   const performSet = useCallback(
     (autoSeconds?: number) => {
       if (!active || !session || !currentItem || !currentEx || rest || finishing || saved) return;
+      if (itemSetsDone >= currentItem.sets) return;
       if (busyRef.current) return;
       busyRef.current = true;
       window.setTimeout(() => {
@@ -220,6 +243,7 @@ export function WorkoutPlayer({
       const nextIndex = finishedItem ? itemIndex + 1 : itemIndex;
 
       updateActive({ setsDone: nextSets, itemIndex: nextIndex, elapsedSeconds: elapsedRef.current });
+      setLastDone({ n: itemSetsDone + 1, of: currentItem.sets });
       playCue('done', settings.sound);
       void hapticTap(settings.haptics, 'medium');
 
@@ -251,12 +275,12 @@ export function WorkoutPlayer({
 
   // Conclui automaticamente exercícios por tempo ao zerar.
   useEffect(() => {
-    if (finishing || saved || rest || paused || !currentEx || currentEx.unit !== 'seconds') return;
+    if (finishing || saved || rest || paused || itemComplete || !currentEx || currentEx.unit !== 'seconds') return;
     if (targetSeconds > 0 && workElapsed >= targetSeconds) {
       const id = window.setTimeout(() => performSet(targetSeconds), 420);
       return () => window.clearTimeout(id);
     }
-  }, [workElapsed, targetSeconds, finishing, saved, rest, paused, currentEx, performSet]);
+  }, [workElapsed, targetSeconds, finishing, saved, rest, paused, itemComplete, currentEx, performSet]);
 
   const skipExercise = () => {
     if (!active || !session || finishing || saved) return;
@@ -268,6 +292,23 @@ export function WorkoutPlayer({
     if (nextIndex >= session.items.length) {
       openFinish(active.setsDone);
     }
+  };
+
+  /** Volta ao exercício anterior. As séries já registradas continuam valendo. */
+  const goBack = () => {
+    if (!active || !session || finishing || saved || itemIndex <= 0) return;
+    updateActive({ itemIndex: itemIndex - 1, elapsedSeconds: elapsedRef.current });
+    setRest(null);
+    playCue('tap', settings.sound);
+  };
+
+  /** Segue para o próximo exercício a partir de um exercício já concluído (sem marcá-lo como pulado). */
+  const goNext = () => {
+    if (!active || !session || finishing || saved) return;
+    const nextIndex = itemIndex + 1;
+    updateActive({ itemIndex: nextIndex, elapsedSeconds: elapsedRef.current });
+    playCue('tap', settings.sound);
+    if (nextIndex >= session.items.length) openFinish(active.setsDone);
   };
 
   const requestExit = () => {
@@ -315,7 +356,7 @@ export function WorkoutPlayer({
 
   const celebrate = () => {
     if (settings.reducedMotion) return;
-    const base = { spread: 70, ticks: 160, gravity: 0.9, scalar: 1, colors: ['#C8F53C', '#EBFF8F', '#8FD11F', '#ffffff'] };
+    const base = { spread: 70, ticks: 160, gravity: 0.9, scalar: 1, colors: ['#FF9A52', '#FF6B3D', '#FF4566', '#8F80FF', '#3EE3A8', '#ffffff'] };
     confetti({ ...base, particleCount: 90, origin: { x: 0.2, y: 0.7 }, angle: 60 });
     confetti({ ...base, particleCount: 90, origin: { x: 0.8, y: 0.7 }, angle: 120 });
     window.setTimeout(() => confetti({ ...base, particleCount: 60, origin: { x: 0.5, y: 0.4 }, spread: 100, startVelocity: 34 }), 220);
@@ -334,9 +375,11 @@ export function WorkoutPlayer({
   if (!active || !session) return null;
 
   const diffPct = Math.min(1, setsDone.length / Math.max(1, totalSetsPlanned));
+  const progressPct = Math.round(diffPct * 100);
   const nextItemForRest = items[Math.min(itemIndex, items.length - 1)];
   const blockCount = items.filter((i) => i.block === currentItem?.block).length;
   const blockPos = currentItem ? items.filter((i) => i.block === currentItem.block).indexOf(currentItem) + 1 : 0;
+  const firstName = plan.profile.name.split(' ')[0];
 
   // ───────────── TELA DE RESUMO / SALVO ─────────────
   if (finishing) {
@@ -345,42 +388,46 @@ export function WorkoutPlayer({
     const totalVolume = grouped.reduce((sum, g) => sum + g.sets.length, 0);
     const totalXp = workoutXp(finalSetResult?.length ?? 0, difficulty);
     const calories = savedLog?.estimatedCalories ?? 0;
+    const finishPct = Math.round(Math.min(1, totalVolume / Math.max(1, totalSetsPlanned)) * 100);
 
     if (saved) {
       return (
-        <div className="player player-celebration">
+        <div className="player player-celebration" key="saved">
           <div className="saved-screen">
-            <div className="saved-burst">
-              <div className="saved-ring" />
+            <div className="saved-burst" aria-hidden="true">
+              <span className="saved-ring saved-ring-1" />
+              <span className="saved-ring saved-ring-2" />
               <div className="saved-check">
-                <Check size={42} strokeWidth={3} />
+                <Check size={44} strokeWidth={3} />
               </div>
             </div>
-            <div className="eyebrow">
+            <div className="eyebrow saved-eyebrow">
               <Sparkles size={14} /> Treino concluído
             </div>
-            <h1>Mandou bem, {plan.profile.name.split(' ')[0]}!</h1>
+            <h1>Mandou bem, {firstName}!</h1>
             <p>Mais um treino no bolso e um passo a mais rumo ao seu objetivo.</p>
             <div className="saved-stats">
-              <div>
-                <Zap size={19} />
+              <div className="saved-stat tone-accent">
+                <Zap size={18} />
                 <strong>+{savedLog?.xp ?? totalXp} XP</strong>
                 <span>experiência</span>
               </div>
-              <div>
-                <Flame size={19} />
+              <div className="saved-stat tone-amber">
+                <Flame size={18} />
                 <strong>{calories} kcal</strong>
                 <span>estimativa</span>
               </div>
-              <div>
-                <Clock size={19} />
+              <div className="saved-stat tone-indigo">
+                <Clock size={18} />
                 <strong>{formatMinutes(Math.max(30, elapsedRef.current))}</strong>
                 <span>de treino</span>
               </div>
-              <div>
-                <CheckCircle2 size={19} />
-                <strong>{totalVolume} séries</strong>
-                <span>concluídas</span>
+              <div className="saved-stat tone-mint">
+                <CheckCircle2 size={18} />
+                <strong>
+                  {totalVolume} {totalVolume === 1 ? 'série' : 'séries'}
+                </strong>
+                <span>{totalVolume === 1 ? 'concluída' : 'concluídas'}</span>
               </div>
             </div>
             <div className="saved-phrase">
@@ -407,7 +454,8 @@ export function WorkoutPlayer({
     }
 
     return (
-      <div className="player player-finish">
+      <div className="player player-finish" key="finish">
+        <PlayerDefs />
         <header className="player-head">
           <button type="button" className="icon-btn" onClick={() => { setFinishing(false); setFinalSetResult(null); }} aria-label="Voltar ao treino">
             <ArrowLeft size={20} />
@@ -421,32 +469,34 @@ export function WorkoutPlayer({
           </button>
         </header>
         <div className="player-scroll finish-scroll">
-          <div className="finish-hero">
-            <div className="finish-icon">
-              <Target size={28} />
+          <div className="finish-hero dark-card">
+            <Ring progress={finishPct / 100} size={112} stroke={9} color="url(#player-ember)" className="finish-ring">
+              <div className="finish-ring-value">
+                <strong>{finishPct}%</strong>
+                <span>do volume</span>
+              </div>
+            </Ring>
+            <div className="finish-hero-copy">
+              <h1>{session.isTest ? 'Teste concluído!' : 'Treino concluído!'}</h1>
+              <p>{session.isTest ? 'Registre como foi o esforço e salve seus resultados.' : 'Você chegou até aqui. Registre como foi e salve seu progresso.'}</p>
             </div>
-            <h1>{session.isTest ? 'Teste concluído!' : 'Treino concluído!'}</h1>
-            <p>{session.isTest ? 'Registre como foi o esforço e salve seus resultados.' : 'Você chegou até aqui. Registre como foi e salve seu progresso.'}</p>
           </div>
           <div className="finish-stats">
             <div>
+              <CheckCircle2 size={16} />
               <strong>{totalVolume}</strong>
               <span>de {totalSetsPlanned} séries</span>
             </div>
             <div>
+              <Clock size={16} />
               <strong>{formatMinutes(Math.max(30, elapsedRef.current))}</strong>
               <span>de treino</span>
             </div>
             <div>
+              <Flame size={16} />
               <strong>{calories}</strong>
               <span>kcal estimadas</span>
             </div>
-          </div>
-          <div className="finish-progress">
-            <div className="progress-track" style={{ height: 8 }}>
-              <div className="progress-fill tone-accent" style={{ width: `${Math.round(diffPct * 100)}%` }} />
-            </div>
-            <span>{Math.round(diffPct * 100)}% do volume planejado</span>
           </div>
 
           <section className="finish-section">
@@ -462,12 +512,12 @@ export function WorkoutPlayer({
                 <button
                   key={option.id}
                   type="button"
-                  className={`difficulty-card ${difficulty === option.id ? 'is-active' : ''}`}
+                  className={`difficulty-card diff-${option.id} ${difficulty === option.id ? 'is-active' : ''}`}
                   onClick={() => setDifficulty(option.id)}
                   aria-pressed={difficulty === option.id}
                 >
                   <span className="difficulty-emoji" aria-hidden="true">
-                    <option.Icon size={23} strokeWidth={2.1} />
+                    <option.Icon size={22} strokeWidth={2.1} />
                   </span>
                   <strong>{option.title}</strong>
                   <span>{option.desc}</span>
@@ -500,9 +550,11 @@ export function WorkoutPlayer({
           </div>
 
           <div className="finish-xp-preview">
-            <Zap size={18} />
+            <span className="finish-xp-icon">
+              <Zap size={18} />
+            </span>
             <span>Você vai ganhar</span>
-            <strong>+{totalXp} XP</strong>
+            <strong key={totalXp}>+{totalXp} XP</strong>
           </div>
 
           <div className="finish-actions">
@@ -523,8 +575,11 @@ export function WorkoutPlayer({
   // ───────────── DESCANSO ─────────────
   if (rest && currentEx) {
     const restPct = rest.total > 0 ? rest.remaining / rest.total : 0;
+    const nextEx = EXERCISE_MAP[nextItemForRest.exerciseId] ?? currentEx;
+    const ending = rest.remaining <= 3;
     return (
-      <div className="player player-rest">
+      <div className="player player-rest" key="rest">
+        <PlayerDefs />
         <header className="player-head">
           <button type="button" className="icon-btn" onClick={requestExit} aria-label="Sair do treino">
             <X size={20} />
@@ -537,34 +592,45 @@ export function WorkoutPlayer({
             <Clock size={15} /> {formatMinutes(elapsed)}
           </span>
         </header>
+        <div className="player-progress">
+          <div className="progress-track" style={{ height: 5 }}>
+            <div className="progress-fill tone-accent" style={{ width: `${progressPct}%` }} />
+          </div>
+        </div>
         <div className="rest-body">
-          <div className="eyebrow">Respire fundo e recupere</div>
-          <div className="rest-ring-wrap">
-            <Ring progress={restPct} size={228} stroke={12}>
+          {lastDone && (
+            <div className="set-done-badge" key={setsDone.length} role="status">
+              <span className="set-done-check">
+                <Check size={15} strokeWidth={3} />
+              </span>
+              Série {lastDone.n} de {lastDone.of} concluída
+            </div>
+          )}
+          <div className={`rest-ring-wrap ${ending ? 'is-ending' : ''}`}>
+            <span className="rest-halo" aria-hidden="true" />
+            <Ring progress={restPct} size={236} stroke={12} color="url(#player-ember)">
               <div className="rest-time">
+                <span className="rest-label">Respire fundo</span>
                 <strong>{formatMinutes(rest.remaining)}</strong>
                 <span>de descanso</span>
               </div>
             </Ring>
           </div>
           <div className="rest-adjust">
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => adjustRest(-15)}>
-              <Minus size={16} /> 15s
+            <button type="button" className="btn btn-secondary" onClick={() => adjustRest(-15)} aria-label="Diminuir 15 segundos">
+              <Minus size={18} /> 15s
             </button>
-            <button type="button" className="btn btn-secondary btn-sm" onClick={() => adjustRest(15)}>
-              <Plus size={16} /> 15s
+            <button type="button" className="btn btn-secondary" onClick={() => adjustRest(15)} aria-label="Adicionar 15 segundos">
+              <Plus size={18} /> 15s
             </button>
           </div>
           <div className="rest-next card">
-            <span className="rest-next-label">A seguir</span>
             <div className="rest-next-art">
-              <Humanoid
-                animation={EXERCISE_MAP[nextItemForRest.exerciseId]?.animation ?? currentEx.animation}
-                label="Próximo exercício"
-              />
+              <ExerciseFigure figure={figureFor(nextEx.id)} name={nextEx.name} captions={false} interactive={false} />
             </div>
             <div className="rest-next-copy">
-              <strong>{EXERCISE_MAP[nextItemForRest.exerciseId]?.name ?? currentEx.name}</strong>
+              <span className="rest-next-label">A seguir</span>
+              <strong>{nextEx.name}</strong>
               <span>
                 {itemIndex === session.items.indexOf(nextItemForRest)
                   ? `${itemSetsDone + 1}ª de ${nextItemForRest.sets} séries · ${
@@ -575,17 +641,17 @@ export function WorkoutPlayer({
               </span>
             </div>
           </div>
-          <div className="rest-progress-label">
-            <span>
-              Série {Math.min(setsDone.length, totalSetsPlanned)} de {totalSetsPlanned}
-            </span>
-            <div className="progress-track" style={{ height: 6, flex: 1 }}>
-              <div className="progress-fill tone-accent" style={{ width: `${Math.round(diffPct * 100)}%` }} />
+          <div className="rest-footer">
+            <div className="rest-progress-label">
+              <span>
+                Série {Math.min(setsDone.length, totalSetsPlanned)} de {totalSetsPlanned}
+              </span>
+              <span>{progressPct}%</span>
             </div>
+            <button type="button" className="btn btn-primary btn-lg btn-block" onClick={skipRest}>
+              Pular descanso <SkipForward size={19} />
+            </button>
           </div>
-          <button type="button" className="btn btn-primary btn-lg btn-block" onClick={skipRest}>
-            Pular descanso <SkipForward size={19} />
-          </button>
         </div>
       </div>
     );
@@ -597,7 +663,8 @@ export function WorkoutPlayer({
   const currentSetNumber = itemSetsDone + 1;
 
   return (
-    <div className="player player-work">
+    <div className="player player-work" key="work">
+      <PlayerDefs />
       <header className="player-head">
         <button type="button" className="icon-btn" onClick={() => setShowExit(true)} aria-label="Sair do treino">
           <X size={20} />
@@ -605,7 +672,7 @@ export function WorkoutPlayer({
         <div className="player-head-copy">
           <strong>{session.title}</strong>
           <span>
-            Semana {session.week} · {formatMinutes(elapsed)}
+            Exercício {itemIndex + 1} de {items.length} · {formatMinutes(elapsed)}
           </span>
         </div>
         <button
@@ -617,17 +684,19 @@ export function WorkoutPlayer({
           Finalizar
         </button>
       </header>
-      <div className="player-progress">
-        <div className="progress-track" style={{ height: 4 }}>
-          <div className="progress-fill tone-accent" style={{ width: `${Math.round((setsDone.length / Math.max(1, totalSetsPlanned)) * 100)}%` }} />
+      <div className="player-progress" aria-label={`${progressPct}% do treino concluído`}>
+        <div className="player-segments">
+          {items.map((it, i) => {
+            const done = setsDone.filter((d) => d.exerciseId === it.exerciseId).length >= it.sets;
+            return <span key={i} className={i === itemIndex ? 'is-current' : done ? 'is-done' : ''} />;
+          })}
         </div>
       </div>
 
       <div className="player-scroll">
         <div className="player-stage dark-card">
-          <div className="stage-glow" />
           <div className="player-stage-top">
-            <span className="pill pill-accent-soft">
+            <span className="pill pill-dark">
               {BLOCK_LABEL[currentItem.block]} · {blockPos}/{blockCount}
             </span>
             {currentEx.support && currentEx.support !== 'Apenas o chão' && (
@@ -636,13 +705,7 @@ export function WorkoutPlayer({
               </span>
             )}
           </div>
-          <Humanoid
-            key={currentEx.id}
-            animation={currentEx.animation}
-            className="player-humanoid"
-            speed={isTime ? 1 : 1}
-            label={`Demonstração animada de ${currentEx.name}`}
-          />
+          <ExerciseFigure key={currentEx.id} figure={figureFor(currentEx.id)} name={currentEx.name} className="player-humanoid" />
           <button type="button" className="stage-info-btn" onClick={() => onOpenExercise(currentEx.id)}>
             <Info size={15} /> Ver execução e dicas
           </button>
@@ -658,7 +721,7 @@ export function WorkoutPlayer({
           <div className="set-head">
             <div>
               <div className="eyebrow">
-                Série {Math.min(currentSetNumber, currentItem.sets)} de {currentItem.sets}
+                {itemComplete ? 'Exercício concluído' : `Série ${Math.min(currentSetNumber, currentItem.sets)} de ${currentItem.sets}`}
               </div>
               <strong>
                 Meta: {isTime ? `${targetSeconds} segundos` : `${plannedReps} repetições`}
@@ -668,23 +731,35 @@ export function WorkoutPlayer({
             <div className="set-dots" aria-label={`${itemSetsDone} de ${currentItem.sets} séries concluídas`}>
               {Array.from({ length: currentItem.sets }, (_, i) => (
                 <span key={i} className={i < itemSetsDone ? 'is-done' : i === itemSetsDone ? 'is-current' : ''}>
-                  {i < itemSetsDone ? <Check size={13} /> : i + 1}
+                  {i < itemSetsDone ? <Check size={13} strokeWidth={3} /> : i + 1}
                 </span>
               ))}
             </div>
           </div>
 
-          {isTime ? (
+          {itemComplete ? (
+            <div className="item-done-panel">
+              <span className="item-done-icon">
+                <CheckCircle2 size={30} />
+              </span>
+              <div>
+                <strong>Todas as séries registradas</strong>
+                <span>
+                  {itemSetsDone} {itemSetsDone === 1 ? 'série concluída' : 'séries concluídas'} neste exercício.
+                </span>
+              </div>
+            </div>
+          ) : isTime ? (
             <div className="timer-panel">
-              <div className="timer-ring">
-                <Ring progress={targetSeconds > 0 ? secondsLeft / targetSeconds : 0} size={176} stroke={10}>
+              <div className={`timer-ring ${paused ? 'is-paused' : ''} ${secondsLeft === 0 ? 'is-ready' : ''}`}>
+                <Ring progress={targetSeconds > 0 ? secondsLeft / targetSeconds : 0} size={190} stroke={11} color={secondsLeft === 0 ? 'url(#player-mint)' : 'url(#player-ember)'}>
                   <div className={`timer-value ${paused ? 'is-paused' : ''}`}>
                     <strong>{formatMinutes(secondsLeft)}</strong>
                     <span>{paused ? 'pausado' : workElapsed >= targetSeconds ? 'completou!' : 'restantes'}</span>
                   </div>
                 </Ring>
               </div>
-              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setPaused((p) => !p)}>
+              <button type="button" className="btn btn-secondary btn-sm timer-toggle" onClick={() => setPaused((p) => !p)}>
                 {paused ? <Play size={16} /> : <Pause size={16} />} {paused ? 'Retomar cronômetro' : 'Pausar cronômetro'}
               </button>
               {currentItem.note && <p className="set-note">{currentItem.note}</p>}
@@ -692,53 +767,66 @@ export function WorkoutPlayer({
           ) : (
             <div className="reps-panel">
               <button type="button" className="rep-btn" onClick={() => setReps((r) => Math.max(1, r - 1))} aria-label="Diminuir repetições">
-                <Minus size={24} />
+                <Minus size={26} />
               </button>
               <div className="rep-value">
-                <strong>{reps}</strong>
+                <strong key={reps}>{reps}</strong>
                 <span>repetições {currentItem.perSide ? 'por lado' : 'feitas'}</span>
               </div>
               <button type="button" className="rep-btn" onClick={() => setReps((r) => r + 1)} aria-label="Aumentar repetições">
-                <Plus size={24} />
+                <Plus size={26} />
               </button>
             </div>
           )}
 
-          {currentItem.note && !isTime && <p className="set-note">{currentItem.note}</p>}
+          {currentItem.note && !isTime && !itemComplete && <p className="set-note">{currentItem.note}</p>}
 
-          <button
-            type="button"
-            className={`btn btn-primary btn-lg btn-block complete-set-btn ${isTime && secondsLeft === 0 ? 'is-ready' : ''}`}
-            onClick={() => performSet(isTime ? secondsLeft === 0 ? targetSeconds : Math.max(1, workElapsed) : undefined)}
-          >
-            <Check size={21} /> Concluir série
-          </button>
-          <div className="set-secondary-actions">
-            <button type="button" className="link-btn muted-link" onClick={skipExercise}>
-              <SkipForward size={15} /> Pular exercício
+          {itemComplete ? (
+            <button type="button" className="btn btn-primary btn-lg btn-block" onClick={goNext}>
+              {itemIndex + 1 >= items.length ? 'Ir para o resumo' : 'Seguir para o próximo'} <ChevronRight size={20} />
             </button>
-            <span className="muted small">
-              Descanso após a série: {currentItem.restSeconds}s
-            </span>
+          ) : (
+            <button
+              type="button"
+              className={`btn btn-primary btn-lg btn-block complete-set-btn ${isTime && secondsLeft === 0 ? 'is-ready' : ''}`}
+              onClick={() => performSet(isTime ? secondsLeft === 0 ? targetSeconds : Math.max(1, workElapsed) : undefined)}
+            >
+              <Check size={21} strokeWidth={2.6} /> Concluir série
+            </button>
+          )}
+          <div className="set-nav">
+            <button type="button" className="set-nav-btn" onClick={goBack} disabled={itemIndex === 0} aria-label="Voltar ao exercício anterior">
+              <ChevronLeft size={18} /> Anterior
+            </button>
+            {!itemComplete && (
+              <button type="button" className="set-nav-btn" onClick={skipExercise}>
+                Pular exercício <SkipForward size={16} />
+              </button>
+            )}
           </div>
+          <p className="set-rest-hint">
+            <Clock size={13} /> Descanso após a série: {currentItem.restSeconds}s
+          </p>
         </div>
 
         <div className="player-upnext">
           <div className="eyebrow">Depois deste</div>
-          {items[itemIndex + 1] ? (
+          {nextItem ? (
             <div className="upnext-row">
               <span className="upnext-thumb">
-                <Humanoid
-                  animation={nextAnim}
-                  playing={false}
-                  scrub={coverTime(nextAnim)}
+                <ExerciseFigure
+                  figure={figureFor(nextItem.exerciseId)}
+                  name={EXERCISE_MAP[nextItem.exerciseId]?.name ?? ''}
+                  still
+                  captions={false}
+                  interactive={false}
                 />
               </span>
               <div>
-                <strong>{EXERCISE_MAP[items[itemIndex + 1].exerciseId]?.name}</strong>
+                <strong>{EXERCISE_MAP[nextItem.exerciseId]?.name}</strong>
                 <span>
-                  {items[itemIndex + 1].sets} séries ·{' '}
-                  {items[itemIndex + 1].seconds ? `${items[itemIndex + 1].seconds}s` : `${items[itemIndex + 1].reps} reps`}
+                  {nextItem.sets} séries · {nextItem.seconds ? `${nextItem.seconds}s` : `${nextItem.reps} reps`}
+                  {nextItem.perSide ? ' por lado' : ''}
                 </span>
               </div>
             </div>
@@ -758,9 +846,14 @@ export function WorkoutPlayer({
 
       <Sheet open={showExit} onClose={() => setShowExit(false)} title="Sair do treino?">
         <div className="sheet-stack">
-          <p className="sheet-lead">
-            Seu progresso neste treino fica salvo. Você pode continuar de onde parou quando quiser.
-          </p>
+          <div className="exit-summary">
+            <Ring progress={diffPct} size={58} stroke={6} color="url(#player-ember)">
+              <span className="exit-summary-pct">{progressPct}%</span>
+            </Ring>
+            <p className="sheet-lead">
+              Seu progresso neste treino fica salvo. Você pode continuar de onde parou quando quiser.
+            </p>
+          </div>
           <div className="sheet-actions">
             <button type="button" className="btn btn-primary" onClick={() => setShowExit(false)}>
               Continuar treinando
