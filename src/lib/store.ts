@@ -8,7 +8,7 @@ import type {
   WeightEntry,
   WorkoutLog,
 } from '../types';
-import { generatePlan } from './plan';
+import { generatePlan, sanitizeTrainingDays } from './plan';
 import { dateKey } from './labels';
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -33,6 +33,8 @@ const EMPTY_DATA: AppData = {
 export interface AppStore extends AppData {
   completeOnboarding: (profile: Profile) => void;
   regeneratePlan: (profile: Profile) => void;
+  /** Troca os dias da semana de treino. Mesma quantidade de dias: mantém o plano e o progresso; senão gera um novo plano. */
+  updateTrainingDays: (days: number[]) => void;
   saveWorkout: (log: WorkoutLog) => void;
   addWeight: (kg: number, date?: string) => void;
   removeWeight: (id: string) => void;
@@ -72,6 +74,28 @@ export const useAppStore = create<AppStore>()(
       regeneratePlan: (profile) => {
         const plan = generatePlan(profile);
         set({ profile: plan.profile, plan, activeWorkout: null });
+      },
+      updateTrainingDays: (days) => {
+        const { profile, plan, logs } = get();
+        const chosen = sanitizeTrainingDays(days);
+        if (!profile || !plan || !chosen) return;
+        if (chosen.length !== plan.trainingDays.length) {
+          const next = generatePlan({ ...profile, daysPerWeek: chosen.length, trainingDays: chosen });
+          set({ profile: next.profile, plan: next, activeWorkout: null });
+          return;
+        }
+        // Mesma quantidade: cada sessão pendente vai para o dia que ocupa a mesma posição na semana.
+        const done = new Set(logs.map((l) => l.sessionId));
+        const position = new Map(plan.trainingDays.map((d, i) => [d, i]));
+        const sessions = plan.sessions.map((session) => {
+          const pos = position.get(session.dayIndex);
+          if (done.has(session.id) || pos === undefined) return session;
+          return { ...session, dayIndex: chosen[pos] };
+        });
+        set({
+          plan: { ...plan, sessions, trainingDays: chosen, profile: { ...plan.profile, trainingDays: chosen } },
+          profile: { ...profile, trainingDays: chosen },
+        });
       },
       saveWorkout: (log) => {
         set((state) => ({

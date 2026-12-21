@@ -191,6 +191,28 @@ export const EXERCISES: Exercise[] = [
     support: 'Chão',
   },
   {
+    id: 'pike-pes-elevados',
+    name: 'Pike com pés elevados',
+    category: 'empurrar',
+    unit: 'reps',
+    level: 3,
+    muscles: ['Ombros', 'Tríceps'],
+    secondary: ['Peitoral superior', 'Core'],
+    description:
+      'Flexão pike com os pés num degrau: o tronco fica mais vertical e os ombros assumem mais carga. É a progressão natural depois do pike no chão, sem precisar ficar de cabeça para baixo.',
+    steps: [
+      'Apoie os pés em um degrau ou sofá firme e as mãos no chão, um pouco mais afastadas que os ombros.',
+      'Caminhe com as mãos para perto dos pés e eleve o quadril, formando um V invertido bem fechado.',
+      'Flexione os cotovelos e leve o topo da cabeça em direção ao chão, entre as mãos.',
+      'Empurre o chão até estender os cotovelos, mantendo o quadril alto.',
+    ],
+    tips: ['Comece com um degrau baixo e suba a altura aos poucos.', 'Mantenha o abdômen firme para não deixar as costas arquearem.'],
+    mistakes: ['Descer a cabeça à frente das mãos em vez de entre elas.', 'Abrir os cotovelos demais.'],
+    met: 5.6,
+    contraindications: ['ombros', 'punhos'],
+    support: 'Degrau, sofá ou cama firme',
+  },
+  {
     id: 'pike-isometrico',
     name: 'Pike isométrico',
     category: 'empurrar',

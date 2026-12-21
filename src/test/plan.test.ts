@@ -241,4 +241,29 @@ describe('gerador de plano', () => {
     expect(high.bmi).toBeGreaterThanOrEqual(30);
     expect(high.bmiLabel).toBe('Obesidade');
   });
+
+  describe('dias da semana escolhidos pelo usuário', () => {
+    it('usa exatamente os dias escolhidos em todas as semanas', () => {
+      const plan = generatePlan(makeProfile({ daysPerWeek: 3, trainingDays: [1, 3, 6] }), NOW);
+      validatePlan(plan);
+      expect(plan.trainingDays).toEqual([1, 3, 6]);
+      expect(plan.profile.trainingDays).toEqual([1, 3, 6]);
+      expect(new Set(plan.sessions.map((s) => s.dayIndex))).toEqual(new Set([1, 3, 6]));
+    });
+
+    it('a quantidade de dias escolhidos manda sobre daysPerWeek', () => {
+      const plan = generatePlan(makeProfile({ daysPerWeek: 3, trainingDays: [0, 2, 3, 4, 5] }), NOW);
+      expect(plan.profile.daysPerWeek).toBe(5);
+      expect(plan.sessions).toHaveLength(5 * plan.profile.weeks);
+    });
+
+    it('ordena, remove repetidos e ignora seleção inválida', () => {
+      expect(generatePlan(makeProfile({ trainingDays: [4, 0, 4, 2] }), NOW).trainingDays).toEqual([0, 2, 4]);
+      // 1 dia só, 7 dias ou índices fora de 0–6: volta ao padrão da frequência.
+      for (const trainingDays of [[2], [0, 1, 2, 3, 4, 5, 6], [9, -1]]) {
+        const plan = generatePlan(makeProfile({ daysPerWeek: 3, trainingDays }), NOW);
+        expect(plan.trainingDays).toEqual([0, 2, 4]);
+      }
+    });
+  });
 });

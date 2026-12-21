@@ -369,9 +369,31 @@ export const ease = (t: number) => 0.5 - 0.5 * Math.cos(Math.PI * Math.min(1, Ma
 /** Ponta parada entre as duas poses (< 2 cm) fica fixa. */
 const PIN_EPS = 0.02;
 
-function pinLimb(out: Pose, def: LimbDef, target: V3) {
+/** Desvio (m) abaixo do qual o membro é tratado como reto. */
+const BEND_BIAS = 0.05;
+
+/** Frente do corpo (pelve/tronco): o joelho dobra para ela e o cotovelo para o lado oposto. */
+function anatomicalPole(p: Pose, def: LimbDef): V3 {
+  const up = normalize(sub(p.chest, p.pelvis));
+  const left = normalize(sub(p.lHip, p.rHip));
+  const forward = normalize(cross(up, left));
+  return def.mid === 'lKnee' || def.mid === 'rKnee' ? forward : scale(forward, -1);
+}
+
+/** Deslocamento do cotovelo/joelho para fora da reta raiz → ponta: para onde a junta dobra. */
+function bendVec(p: Pose, def: LimbDef): V3 {
+  return sub(p[def.mid], scale(add(p[def.root], p[def.end]), 0.5));
+}
+
+/**
+ * Refixa a ponta num alvo e resolve o cotovelo/joelho por IK. `ref` fixa a direção de dobra quando
+ * o membro é reto nas duas poses: o vetor do próprio osso é então minúsculo e muda de sinal entre
+ * quadros, e o joelho "virava" para o lado errado de repente.
+ */
+function pinLimb(out: Pose, def: LimbDef, target: V3, ref?: V3) {
   const root = out[def.root];
-  const pole = sub(out[def.mid], scale(add(root, target), 0.5));
+  const own = sub(out[def.mid], scale(add(root, target), 0.5));
+  const pole = ref ?? own;
   const { mid, end } = solveTwoBone(root, target, def.l1, def.l2, pole);
   out[def.mid] = mid;
   out[def.end] = end;
@@ -392,12 +414,19 @@ export function blend(a: Pose, b: Pose, k: number): Pose {
     out[bone.to] = add(out[bone.from], scale(slerpDir(da, db, k), bone.length));
   }
 
+  // Membro reto nas duas poses (flexões, pranchas, pontes): a dobra no meio do caminho segue o corpo.
+  const refs = new Map<LimbDef, V3 | undefined>();
+  for (const def of Object.values(LIMBS)) {
+    const straightBoth = length(bendVec(a, def)) < BEND_BIAS && length(bendVec(b, def)) < BEND_BIAS;
+    refs.set(def, straightBoth ? anatomicalPole(out, def) : undefined);
+  }
+
   const pins: [LimbDef, V3][] = [];
   for (const def of Object.values(LIMBS)) {
     if (distance(a[def.end], b[def.end]) < PIN_EPS) {
       const target = lerp(a[def.end], b[def.end], k);
       pins.push([def, target]);
-      pinLimb(out, def, target);
+      pinLimb(out, def, target, refs.get(def));
     }
   }
   // Passo: mão/pé que sai do chão e volta ao chão em outro ponto faz um arco em vez de deslizar.
@@ -409,17 +438,17 @@ export function blend(a: Pose, b: Pose, k: number): Pose {
     if (travel >= PIN_EPS && onFloor(from) && onFloor(to)) {
       const lift = Math.sin(Math.PI * k) * Math.min(0.1, travel * 0.35);
       const target = lerp(from, to, k);
-      pinLimb(out, def, [target[0], FLOOR + lift, target[2]]);
+      pinLimb(out, def, [target[0], FLOOR + lift, target[2]], refs.get(def));
     }
   }
   for (const def of Object.values(LIMBS)) {
-    if (out[def.end][1] < FLOOR) pinLimb(out, def, [out[def.end][0], FLOOR, out[def.end][2]]);
+    if (out[def.end][1] < FLOOR) pinLimb(out, def, [out[def.end][0], FLOOR, out[def.end][2]], refs.get(def));
   }
   for (let i = 0; i < 3; i += 1) {
     const dy = FLOOR - lowestY(out);
     if (dy <= 1e-6) break;
     for (const j of JOINTS) out[j] = [out[j][0], out[j][1] + dy, out[j][2]];
-    for (const [def, target] of pins) pinLimb(out, def, [target[0], Math.max(FLOOR, target[1]), target[2]]);
+    for (const [def, target] of pins) pinLimb(out, def, [target[0], Math.max(FLOOR, target[1]), target[2]], refs.get(def));
   }
   // Re-fixar as pontas pode devolver um joelho/cotovelo apoiado frações de milímetro abaixo
   // do chão: o ajuste final só levanta o corpo (comprimentos intactos).

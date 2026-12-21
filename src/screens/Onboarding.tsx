@@ -24,8 +24,8 @@ import {
 } from 'lucide-react';
 import { ExerciseFigure } from '../components/ExerciseFigure';
 import { figureFor } from '../data/figures';
-import { Stepper } from '../components/ui';
-import { generatePlan } from '../lib/plan';
+import { Stepper, WeekdayPicker } from '../components/ui';
+import { defaultTrainingDays, generatePlan, sanitizeTrainingDays } from '../lib/plan';
 import {
   DAYS_OPTIONS,
   DAYS_OPTIONS as _DAYS,
@@ -71,14 +71,6 @@ const FOCUS_ICONS: Record<FocusArea, ReactNode> = {
   core: <CircleDot size={22} />,
 };
 
-const TRAINING_DAYS: Record<number, number[]> = {
-  2: [0, 3],
-  3: [0, 2, 4],
-  4: [0, 1, 3, 4],
-  5: [0, 1, 2, 4, 5],
-  6: [0, 1, 2, 3, 4, 5],
-};
-
 const MINUTE_LABELS: Record<number, string> = {
   15: 'Express',
   25: 'Enxuto',
@@ -104,6 +96,7 @@ interface Draft {
   goal: Goal | null;
   level: Level | null;
   daysPerWeek: number;
+  trainingDays: number[];
   sessionMinutes: number;
   weeks: number;
   focus: FocusArea;
@@ -135,6 +128,7 @@ function initialDraft(initial?: Profile): Draft {
       goal: initial.goal,
       level: initial.level,
       daysPerWeek: initial.daysPerWeek,
+      trainingDays: sanitizeTrainingDays(initial.trainingDays) ?? defaultTrainingDays(initial.daysPerWeek),
       sessionMinutes: initial.sessionMinutes,
       weeks: initial.weeks,
       focus: initial.focus,
@@ -151,6 +145,7 @@ function initialDraft(initial?: Profile): Draft {
     goal: null,
     level: null,
     daysPerWeek: 3,
+    trainingDays: defaultTrainingDays(3),
     sessionMinutes: 35,
     weeks: 12,
     focus: 'corpo-inteiro',
@@ -195,6 +190,7 @@ export function Onboarding({ initial, mode, onComplete, onCancel }: OnboardingPr
         goal: draft.goal,
         focus: draft.focus,
         daysPerWeek: draft.daysPerWeek,
+        trainingDays: draft.trainingDays,
         sessionMinutes: draft.sessionMinutes,
         weeks: draft.weeks,
         limitations: draft.limitations,
@@ -665,20 +661,18 @@ export function Onboarding({ initial, mode, onComplete, onCancel }: OnboardingPr
                     key={d}
                     type="button"
                     className={draft.daysPerWeek === d ? 'is-active' : ''}
-                    onClick={() => patch({ daysPerWeek: d })}
+                    onClick={() => patch({ daysPerWeek: d, trainingDays: defaultTrainingDays(d) })}
                     aria-pressed={draft.daysPerWeek === d}
                   >
                     {d}
                   </button>
                 ))}
               </div>
-              <div className="week-preview">
-                {WEEKDAYS_SHORT.map((day, i) => (
-                  <span key={day} className={TRAINING_DAYS[draft.daysPerWeek].includes(i) ? 'is-on' : ''}>
-                    {day}
-                  </span>
-                ))}
+              <div className="field-head">
+                <span>Quais dias da semana?</span>
+                <strong>{draft.trainingDays.map((d) => WEEKDAYS_SHORT[d]).join(' · ')}</strong>
               </div>
+              <WeekdayPicker value={draft.trainingDays} onChange={(days) => patch({ trainingDays: days, daysPerWeek: days.length })} />
             </div>
 
             <div className="field">

@@ -261,3 +261,31 @@ export const pikeHold: FigureSpec = {
     },
   ],
 };
+
+// ───────────── flexão pike com pés elevados ─────────────
+const ELEV_TOP = 0.4; // altura do degrau (topo)
+const ELEV_X = -0.95;
+const elevLegs = (): Pick<BodySpec, 'lLeg' | 'rLeg'> => ({
+  lLeg: reach([ELEV_X, ELEV_TOP + FLOOR, 0.12], [90, 0]),
+  rLeg: reach([ELEV_X, ELEV_TOP + FLOOR, -0.12], [90, 0]),
+});
+
+export const elevatedPikePushup: FigureSpec = {
+  yaw: -75,
+  props: [{ center: [ELEV_X, ELEV_TOP / 2, 0], size: [0.5, ELEV_TOP, 0.7] }],
+  steps: [
+    {
+      body: { pelvis: [-0.52, 1.18, 0], trunk: [32, 0], ...elevLegs(), ...handsFloor(0.05, 0.24, [100, 180]) },
+      caption: 'Pés em um degrau firme, quadril bem alto e olhar entre as mãos.',
+      moveMs: 900,
+      holdMs: 300,
+    },
+    {
+      body: { pelvis: [-0.3, 1.1, 0], trunk: [32, 0], ...elevLegs(), ...handsFloor(0.05, 0.24, [150, 175]) },
+      active: SHOULDERS,
+      caption: 'Flexione os cotovelos e leve o topo da cabeça em direção ao chão.',
+      moveMs: 1200,
+      holdMs: 300,
+    },
+  ],
+};

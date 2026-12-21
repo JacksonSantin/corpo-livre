@@ -150,4 +150,21 @@ describe('figuras dos exercícios', () => {
       for (const n of fig.target) expect(Number.isFinite(n), id).toBe(true);
     }
   });
+
+  it('o joelho não dá estalo (não inverte a dobra) nas flexões e pranchas de perna reta', () => {
+    // Perna reta nas duas poses-chave: a direção da dobra no meio do caminho era arbitrária e o
+    // joelho saltava ~12 cm em um quadro (e hiperestendia). Agora segue a frente do corpo.
+    for (const id of ['flexao', 'flexao-inclinada', 'flexao-diamante', 'flexao-parede', 'flexao-pike', 'prancha-frontal']) {
+      const fig = figureFor(id);
+      let prev: Pose | null = null;
+      for (let t = 0; t < cycleMs(fig.steps); t += 16) {
+        const { pose } = poseAt(fig.steps, t);
+        if (prev) {
+          expect(distance(pose.lKnee, prev.lKnee), `${id} @${t}ms (esq.)`).toBeLessThan(0.05);
+          expect(distance(pose.rKnee, prev.rKnee), `${id} @${t}ms (dir.)`).toBeLessThan(0.05);
+        }
+        prev = pose;
+      }
+    }
+  });
 });

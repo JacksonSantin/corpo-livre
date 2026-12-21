@@ -1,6 +1,7 @@
 import { Minus, Plus, X } from 'lucide-react';
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { WEEKDAYS_LONG, WEEKDAYS_SHORT } from '../lib/labels';
 import { playCue } from '../lib/native';
 
 export function Ring({
@@ -246,4 +247,61 @@ export function useTap(enabled: boolean) {
 
 export function cssVars(vars: Record<string, string | number>): CSSProperties {
   return vars as CSSProperties;
+}
+
+/**
+ * Calendário semanal: o usuário escolhe os dias em que quer treinar.
+ * `value` são índices 0 (segunda) … 6 (domingo); a seleção fica entre `min` e `max` dias.
+ */
+export function WeekdayPicker({
+  value,
+  onChange,
+  min = 2,
+  max = 6,
+}: {
+  value: number[];
+  onChange: (days: number[]) => void;
+  min?: number;
+  max?: number;
+}) {
+  const [hint, setHint] = useState<string | null>(null);
+  const today = (new Date().getDay() + 6) % 7;
+  const toggle = (day: number) => {
+    const on = value.includes(day);
+    if (on && value.length <= min) {
+      setHint(`Escolha pelo menos ${min} dias por semana.`);
+      return;
+    }
+    if (!on && value.length >= max) {
+      setHint(`No máximo ${max} dias: reserve ao menos um dia para descansar.`);
+      return;
+    }
+    setHint(null);
+    onChange((on ? value.filter((d) => d !== day) : [...value, day]).sort((a, b) => a - b));
+  };
+  return (
+    <div className="weekday-picker">
+      <div className="weekday-grid" role="group" aria-label="Dias da semana para treinar">
+        {WEEKDAYS_SHORT.map((label, day) => {
+          const on = value.includes(day);
+          return (
+            <button
+              key={label}
+              type="button"
+              className={`weekday-btn ${on ? 'is-on' : ''} ${day === today ? 'is-today' : ''}`}
+              aria-pressed={on}
+              aria-label={WEEKDAYS_LONG[day]}
+              onClick={() => toggle(day)}
+            >
+              <span>{label}</span>
+              <i aria-hidden="true">{on ? '●' : ''}</i>
+            </button>
+          );
+        })}
+      </div>
+      <p className={`weekday-hint ${hint ? 'is-warn' : ''}`} role="status" aria-live="polite">
+        {hint ?? `${value.length} ${value.length === 1 ? 'dia' : 'dias'} por semana · toque para marcar ou desmarcar`}
+      </p>
+    </div>
+  );
 }

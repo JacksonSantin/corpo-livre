@@ -313,6 +313,20 @@
   border: 1px dashed var(--line-strong);
 }
 
+/* Dias de descanso ficam discretos; os dias de treino escolhidos ganham o anel tracejado. */
+.week-day:not(.is-planned):not(.is-trained) em {
+  border-color: transparent;
+  background: transparent;
+}
+
+.week-day:not(.is-planned):not(.is-trained) {
+  opacity: 0.62;
+}
+
+.week-day.is-planned:not(.is-trained) em {
+  border-color: var(--accent-line);
+}
+
 .week-day.is-today {
   color: var(--text);
   border-color: var(--accent-line);

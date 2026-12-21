@@ -166,7 +166,7 @@ async function main() {
     await nav('Biblioteca');
     await page.locator('.search-box input').waitFor();
     const totalCards = await page.locator('.exercise-card').count();
-    assert.equal(totalCards, 46);
+    assert.equal(totalCards, 47);
     await page.locator('.search-box input').fill('flexão');
     await page.waitForTimeout(150);
     const filtered = await page.locator('.exercise-card').count();
@@ -330,6 +330,9 @@ async function main() {
     await page.getByRole('button', { name: /^Continuar/ }).click();
     // Rotina: 4 dias por semana
     await page.locator('.days-picker button', { hasText: '4' }).click();
+    // Calendário: troca quinta por quarta (os dias escolhidos mandam no plano)
+    await page.getByRole('button', { name: 'Quinta-feira' }).click();
+    await page.getByRole('button', { name: 'Quarta-feira' }).click();
     await page.getByRole('button', { name: /^Continuar/ }).click();
     await page.getByRole('button', { name: /Gerar meu plano/ }).click();
     await page.getByRole('button', { name: /Usar este novo plano/ }).waitFor({ timeout: 15000 });
@@ -338,7 +341,21 @@ async function main() {
     s = await state();
     assert.equal(s.profile.level, 'avancado');
     assert.equal(s.profile.daysPerWeek, 4);
+    assert.deepEqual(s.profile.trainingDays, [0, 1, 2, 5]);
+    assert.deepEqual(s.plan.trainingDays, [0, 1, 2, 5]);
     assert.equal(s.plan.sessions.length, 4 * s.profile.weeks);
+
+    step('Perfil: trocar os dias de treino sem perder o plano');
+    await nav('Perfil');
+    await page.getByRole('button', { name: /Dias de treino/ }).click();
+    await page.getByRole('button', { name: 'Terça-feira' }).click(); // desmarca
+    await page.getByRole('button', { name: 'Quinta-feira' }).click(); // marca
+    await page.getByRole('button', { name: /Salvar dias/ }).click();
+    s = await state();
+    assert.deepEqual(s.plan.trainingDays, [0, 2, 3, 5]);
+    assert.deepEqual(s.profile.trainingDays, [0, 2, 3, 5]);
+    assert.equal(s.plan.sessions.length, 4 * s.profile.weeks);
+    await nav('Início');
 
     step('Substituir treino em andamento');
     await page.locator('.hero-card .btn-primary').click();

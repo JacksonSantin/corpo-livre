@@ -153,6 +153,7 @@ const SPLITS: Record<number, DayTemplate[]> = {
   ],
 };
 
+/** Dias padrão (0 = segunda) para cada frequência semanal. */
 const DAYS_BY_FREQUENCY: Record<number, number[]> = {
   2: [0, 3],
   3: [0, 2, 4],
@@ -160,6 +161,20 @@ const DAYS_BY_FREQUENCY: Record<number, number[]> = {
   5: [0, 1, 2, 4, 5],
   6: [0, 1, 2, 3, 4, 5],
 };
+
+export const MIN_TRAINING_DAYS = 2;
+export const MAX_TRAINING_DAYS = 6;
+
+export function defaultTrainingDays(perWeek: number): number[] {
+  return [...(DAYS_BY_FREQUENCY[perWeek] ?? DAYS_BY_FREQUENCY[3])];
+}
+
+/** Dias escolhidos válidos (únicos, 0–6, ordenados, entre 2 e 6) ou null para usar o padrão. */
+export function sanitizeTrainingDays(days: readonly number[] | undefined | null): number[] | null {
+  if (!days) return null;
+  const unique = Array.from(new Set(days.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))).sort((a, b) => a - b);
+  return unique.length >= MIN_TRAINING_DAYS && unique.length <= MAX_TRAINING_DAYS ? unique : null;
+}
 
 const PUSH_LADDER = [
   'flexao-parede',
@@ -207,13 +222,16 @@ function nearest(value: number, options: number[]): number {
 }
 
 function normalizeProfile(profile: Profile): Profile {
+  const chosenDays = sanitizeTrainingDays(profile.trainingDays);
+  const daysPerWeek = chosenDays ? chosenDays.length : nearest(clamp(profile.daysPerWeek, 2, 6), DAYS_OPTIONS);
   return {
     ...profile,
     name: profile.name.trim() || 'Atleta',
     age: clamp(Math.round(profile.age), 12, 90),
     heightCm: clamp(Math.round(profile.heightCm), 120, 230),
     weightKg: clamp(Math.round(profile.weightKg * 10) / 10, 30, 250),
-    daysPerWeek: nearest(clamp(profile.daysPerWeek, 2, 6), DAYS_OPTIONS),
+    daysPerWeek,
+    trainingDays: chosenDays ?? defaultTrainingDays(daysPerWeek),
     sessionMinutes: nearest(clamp(profile.sessionMinutes, 15, 60), MINUTES_OPTIONS),
     weeks: nearest(clamp(profile.weeks, 8, 24), WEEKS_OPTIONS),
     assessment: {
@@ -596,7 +614,10 @@ function resolveRole(role: Role, ctx: ResolveCtx): string | null {
     case 'push-v': {
       if (pushIdx < 3) return null;
       const pikeHoldOk = pushIdx >= 4 && progress > 0.2;
-      const base = pikeHoldOk ? ['pike-isometrico', 'flexao-pike'] : ['flexao-pike'];
+      const elevatedOk = pushIdx >= 5 && progress > 0.4;
+      const base = ['flexao-pike'];
+      if (pikeHoldOk) base.unshift('pike-isometrico');
+      if (elevatedOk) base.push('pike-pes-elevados');
       return pick(rotate(base, week));
     }
     case 'triceps': {
@@ -688,7 +709,7 @@ export function generatePlan(input: Profile, now: Date = new Date()): Plan {
   const profile = normalizeProfile(input);
   const weeks = profile.weeks;
   const deloadWeeks = deloadWeeksFor(weeks);
-  const trainingDays = DAYS_BY_FREQUENCY[profile.daysPerWeek];
+  const trainingDays = profile.trainingDays ?? defaultTrainingDays(profile.daysPerWeek);
   const split = SPLITS[profile.daysPerWeek];
   const maxMain = mainLimitFor(profile.sessionMinutes);
   const targetSeconds = profile.sessionMinutes * 60;

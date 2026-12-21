@@ -1652,3 +1652,73 @@ svg {
   height: 100%;
   display: block;
 }
+
+/* ───────────── Calendário semanal (escolha dos dias de treino) ───────────── */
+.weekday-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.weekday-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.weekday-btn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 62px;
+  padding: 8px 0 7px;
+  border-radius: 16px;
+  background: var(--glass-2);
+  border: 1px solid var(--glass-border);
+  color: var(--text-soft);
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: var(--glass-highlight);
+  transition: background 0.25s ease, color 0.2s ease, border-color 0.25s ease, box-shadow 0.3s ease,
+    transform 0.18s var(--ease-out);
+}
+
+.weekday-btn i {
+  font-style: normal;
+  font-size: 9px;
+  line-height: 1;
+  height: 9px;
+}
+
+.weekday-btn:active {
+  transform: scale(0.94);
+}
+
+.weekday-btn.is-today:not(.is-on) {
+  border-color: var(--accent-line);
+  color: var(--accent);
+}
+
+.weekday-btn.is-on {
+  background: var(--grad-primary);
+  border-color: transparent;
+  color: var(--accent-ink);
+  box-shadow: 0 10px 22px -10px var(--accent-glow), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  animation: popIn 0.35s var(--ease-spring) both;
+}
+
+.weekday-hint {
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+  min-height: 1.4em;
+}
+
+.weekday-hint.is-warn {
+  color: var(--amber);
+  font-weight: 600;
+}

@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Bell,
+  CalendarDays,
   Check,
   ChevronRight,
   ClipboardCopy,
@@ -24,7 +25,7 @@ import {
   Sun,
   Zap,
 } from 'lucide-react';
-import { Sheet, Toggle } from '../components/ui';
+import { Sheet, Toggle, WeekdayPicker } from '../components/ui';
 import { UpdatePanel } from '../components/UpdatePanel';
 import {
   FOCUS_LABELS,
@@ -32,6 +33,7 @@ import {
   LEVEL_LABELS,
   LIMITATION_OPTIONS,
   SEX_LABELS,
+  WEEKDAYS_SHORT,
 } from '../lib/labels';
 import { bmiFor } from '../lib/labels';
 import { bmiAdvice, levelInfo, streakInfo } from '../lib/stats';
@@ -48,7 +50,9 @@ export function ProfileScreen({ onReconfigure }: { onReconfigure: () => void }) 
   const replaceData = useAppStore((s) => s.replaceData);
   const resetAll = useAppStore((s) => s.resetAll);
 
-  const [sheet, setSheet] = useState<'export' | 'import' | 'reset' | null>(null);
+  const [sheet, setSheet] = useState<'export' | 'import' | 'reset' | 'days' | null>(null);
+  const updateTrainingDays = useAppStore((s) => s.updateTrainingDays);
+  const [dayDraft, setDayDraft] = useState<number[]>([]);
   const [exportText, setExportText] = useState('');
   const [importText, setImportText] = useState('');
   const [importError, setImportError] = useState('');
@@ -259,6 +263,23 @@ export function ProfileScreen({ onReconfigure }: { onReconfigure: () => void }) 
           </span>
           <ChevronRight size={18} className="muted" />
         </button>
+        <button
+          type="button"
+          className="action-row"
+          onClick={() => {
+            setDayDraft(plan.trainingDays);
+            setSheet('days');
+          }}
+        >
+          <span className="action-icon tone-indigo">
+            <CalendarDays size={19} />
+          </span>
+          <span className="action-copy">
+            <strong>Dias de treino</strong>
+            <span>{plan.trainingDays.map((d) => WEEKDAYS_SHORT[d]).join(' · ')} — escolha em quais dias da semana você quer treinar.</span>
+          </span>
+          <ChevronRight size={18} className="muted" />
+        </button>
         <div className="action-row action-row-static">
           <span className="action-icon tone-mint">
             <HeartPulse size={19} />
@@ -430,6 +451,32 @@ export function ProfileScreen({ onReconfigure }: { onReconfigure: () => void }) 
         <span>Corpo Livre · versão 1.0.0</span>
         <span>Feito para treinar em qualquer lugar.</span>
       </div>
+
+      <Sheet open={sheet === 'days'} onClose={() => setSheet(null)} title="Dias de treino">
+        <div className="sheet-stack">
+          <p className="muted">Marque os dias da semana em que você quer treinar. Os treinos que ainda não foram feitos passam para os novos dias.</p>
+          <WeekdayPicker value={dayDraft} onChange={setDayDraft} />
+          {dayDraft.length !== plan.trainingDays.length && (
+            <div className="notice notice-soft">
+              <Info size={16} />
+              <span>
+                Mudar de {plan.trainingDays.length} para {dayDraft.length} dias por semana gera um novo plano. Seu histórico é mantido.
+              </span>
+            </div>
+          )}
+          <button
+            type="button"
+            className="btn btn-primary btn-block"
+            disabled={dayDraft.join() === plan.trainingDays.join()}
+            onClick={() => {
+              updateTrainingDays(dayDraft);
+              setSheet(null);
+            }}
+          >
+            <Check size={18} /> Salvar dias
+          </button>
+        </div>
+      </Sheet>
 
       <Sheet open={sheet === 'export'} onClose={() => setSheet(null)} title="Exportar dados">
         <div className="sheet-stack">

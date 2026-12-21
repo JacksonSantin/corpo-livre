@@ -28,10 +28,11 @@ O **Corpo Livre** monta um plano de calistenia sob medida para o seu objetivo, c
 ## Funcionalidades
 
 - **Identidade visual "Ember & Indigo"** — glassmorphism sobre uma aurora estática: obsidiana, brasa (energia) e índigo (disciplina), vidro em três níveis (cards, superfícies elevadas, navegação/sheets), barra de navegação flutuante, microinterações (toque, progresso, conclusão de série, celebração) e temas escuro/claro com contraste AA. Movimento respeita `prefers-reduced-motion` e a opção "Animações reduzidas". Detalhes em [`docs/design-system.md`](docs/design-system.md).
-- **Onboarding em 5 etapas** — objetivo (emagrecer, ganhar músculo, força, resistência, saúde, habilidades como barra/mão no chão), dados corporais, nível, autoavaliação (flexões, agachamentos, prancha), rotina (dias/semana, minutos por sessão, semanas), foco muscular e limitações (joelhos, ombros, lombar, punhos).
+- **Onboarding em 5 etapas** — objetivo (emagrecer, ganhar músculo, força, resistência, saúde, habilidades como barra/mão no chão), dados corporais, nível, autoavaliação (flexões, agachamentos, prancha), rotina (**calendário semanal para escolher os dias em que treinar**, minutos por sessão, semanas), foco muscular e limitações (joelhos, ombros, lombar, punhos).
+- **Dias de treino escolhidos por você** — marque no calendário (2 a 6 dias) em quais dias da semana quer treinar, no onboarding ou depois em Perfil → *Dias de treino*. Com a mesma quantidade de dias o plano e o progresso são mantidos e só os treinos pendentes mudam de dia; mudando a quantidade, gera-se um novo plano (histórico preservado). A Home destaca os dias de treino da semana.
 - **Plano personalizado e determinístico** — 4 fases com periodização (Adaptação → Construção → Intensificação → Reta final/teste), deload a cada 4 semanas, volume e descanso ajustados ao objetivo, nível e avaliação, sempre com IDs únicos por sessão e progressões adequadas às limitações.
-- **46 exercícios sem equipamento** — só chão, parede e, em poucos casos, um apoio doméstico firme (sofá, cama, cadeira). Cada exercício traz descrição, execução passo a passo, erros comuns, dicas, músculos trabalhados, variações mais fácil/mais difícil e contraindicações.
-- **Bonecos humanoides 3D animados** — uma figura própria para cada um dos 46 exercícios (lados esquerdo e direito nos unilaterais), descrita por ângulos (`BodySpec`): esqueleto de 16 juntas com comprimentos fixos, IK analítico de dois ossos, pés/mãos plantados, interpolação por slerp de cada osso e legenda que acompanha cada passo do movimento. Músculos trabalhados em destaque, objetos de apoio (parede, sofá, cadeira), sombras e câmera enquadrada automaticamente; arraste para girar. Um único `WebGLRenderer` é compartilhado por todos os bonecos da página, o three.js é carregado sob demanda, a animação pausa fora da tela, `prefers-reduced-motion`/animações reduzidas mostram o passo principal parado e, sem WebGL, aparecem só os passos em texto.
+- **47 exercícios sem equipamento** — só chão, parede e, em poucos casos, um apoio doméstico firme (sofá, cama, cadeira). Cada exercício traz descrição, execução passo a passo, erros comuns, dicas, músculos trabalhados, variações mais fácil/mais difícil e contraindicações.
+- **Bonecos humanoides 3D animados** — uma figura própria para cada um dos 47 exercícios (lados esquerdo e direito nos unilaterais), descrita por ângulos (`BodySpec`): esqueleto de 16 juntas com comprimentos fixos, IK analítico de dois ossos, pés/mãos plantados, interpolação por slerp de cada osso e legenda que acompanha cada passo do movimento. Músculos trabalhados em destaque, objetos de apoio (parede, sofá, cadeira), sombras e câmera enquadrada automaticamente; arraste para girar. Um único `WebGLRenderer` é compartilhado por todos os bonecos da página, o three.js é carregado sob demanda, a animação pausa fora da tela, `prefers-reduced-motion`/animações reduzidas mostram o passo principal parado e, sem WebGL, aparecem só os passos em texto.
 - **Atualização dentro do app (Android)** — na seção **Atualizações** do Perfil o app consulta a última release do GitHub, compara o build com o instalado e, com um toque, baixa o APK com progresso, confere a assinatura e abre o instalador do Android. A permissão de "instalar apps desconhecidos" é solicitada na hora e o download é retomado do cache. Na web (PWA) a atualização é automática pelo navegador.
 - **Player de treino em tela cheia** — cronômetro geral com pausa/retomada, progresso por exercício, navegação para o exercício anterior e para o próximo, séries por exercício, stepper de repetições, contagem automática e regressiva para exercícios por tempo (com pausa e conclusão antecipada registrando o tempo real), descanso com ±15 s e pular, pular exercício, bipes de áudio (Web Audio) e vibração/hápticos no Android.
 - **Registro e celebração** — resumo do treino com dificuldade, anotação, XP, calorias estimadas, confete e salvamento no histórico. Treino pode ser minimizado ("Sair e continuar depois") e retomado de onde parou.
@@ -61,7 +62,7 @@ O gerador (`src/lib/plan.ts`) é puro e determinístico (mesmas respostas → me
 
 ```
 src/
-  data/          exercises.ts (46 exercícios)
+  data/          exercises.ts (47 exercícios)
     figures/     kit.ts (poses base, mirrorStep) e uma figura por exercício em
                  push.ts, legs.ts, core.ts, cardio.ts, mobility.ts; index.ts (figureFor)
   components/    ExerciseFigure.tsx (boneco 3D + legendas), UpdatePanel.tsx,
@@ -91,7 +92,7 @@ Requisitos: Node 24+ e npm.
 ```bash
 npm install
 npm run dev          # app web em http://localhost:5173
-npm test             # 62 testes unitários (Vitest)
+npm test             # 69 testes unitários (Vitest)
 npm run build        # tsc --noEmit + build de produção em dist/
 npm run preview      # serve o build em http://localhost:4173
 ```

@@ -29,6 +29,8 @@ export interface Profile {
   goal: Goal;
   focus: FocusArea;
   daysPerWeek: number;
+  /** Dias da semana escolhidos para treinar (0 = segunda ... 6 = domingo). Vazio = padrão da frequência. */
+  trainingDays?: number[];
   sessionMinutes: number;
   weeks: number;
   limitations: Limitation[];

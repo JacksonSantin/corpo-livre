@@ -173,4 +173,48 @@ describe('store do app', () => {
     expect(s.activeWorkout).toBeNull();
     expect(s.settings).toEqual(DEFAULT_SETTINGS);
   });
+
+  it('updateTrainingDays com a mesma quantidade move só os treinos pendentes', () => {
+    useAppStore.getState().completeOnboarding(profile);
+    const before = useAppStore.getState().plan!;
+    const first = before.sessions[0];
+    useAppStore.getState().startWorkout(first.id);
+    useAppStore.getState().saveWorkout(log('l1', first.id));
+    const [d0, d1, d2] = before.trainingDays;
+
+    useAppStore.getState().updateTrainingDays([1, 3, 5]);
+    const s = useAppStore.getState();
+    expect(s.plan!.sessions).toHaveLength(before.sessions.length);
+    expect(s.plan!.sessions.map((x) => x.id)).toEqual(before.sessions.map((x) => x.id));
+    expect(s.plan!.trainingDays).toEqual([1, 3, 5]);
+    expect(s.profile!.trainingDays).toEqual([1, 3, 5]);
+    // O treino já feito mantém o dia em que aconteceu; os pendentes seguem a posição na semana.
+    expect(s.plan!.sessions[0].dayIndex).toBe(first.dayIndex);
+    const pending = s.plan!.sessions.filter((x) => x.id !== first.id);
+    expect(pending.every((x) => [1, 3, 5].includes(x.dayIndex))).toBe(true);
+    expect(s.plan!.sessions[1].dayIndex).toBe([1, 3, 5][[d0, d1, d2].indexOf(before.sessions[1].dayIndex)]);
+    expect(s.logs).toHaveLength(1);
+  });
+
+  it('updateTrainingDays com outra quantidade gera um novo plano e mantém o histórico', () => {
+    useAppStore.getState().completeOnboarding(profile);
+    const first = useAppStore.getState().plan!.sessions[0];
+    useAppStore.getState().startWorkout(first.id);
+    useAppStore.getState().saveWorkout(log('l1', first.id));
+
+    useAppStore.getState().updateTrainingDays([0, 1, 2, 4]);
+    const s = useAppStore.getState();
+    expect(s.plan!.trainingDays).toEqual([0, 1, 2, 4]);
+    expect(s.profile!.daysPerWeek).toBe(4);
+    expect(s.plan!.sessions).toHaveLength(4 * s.profile!.weeks);
+    expect(s.logs).toHaveLength(1);
+    expect(s.activeWorkout).toBeNull();
+  });
+
+  it('updateTrainingDays ignora seleção inválida', () => {
+    useAppStore.getState().completeOnboarding(profile);
+    const before = useAppStore.getState().plan;
+    useAppStore.getState().updateTrainingDays([3]);
+    expect(useAppStore.getState().plan).toBe(before);
+  });
 });

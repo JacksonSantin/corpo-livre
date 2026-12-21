@@ -3,10 +3,10 @@ import { CATEGORY_LABELS, EXERCISES, EXERCISE_MAP, getExercise } from '../data/e
 import { figureFor, hasFigure } from '../data/figures';
 
 describe('catálogo de exercícios', () => {
-  it('tem 46 exercícios com IDs únicos', () => {
-    expect(EXERCISES).toHaveLength(46);
-    expect(new Set(EXERCISES.map((e) => e.id)).size).toBe(46);
-    expect(Object.keys(EXERCISE_MAP)).toHaveLength(46);
+  it('tem 47 exercícios com IDs únicos', () => {
+    expect(EXERCISES).toHaveLength(47);
+    expect(new Set(EXERCISES.map((e) => e.id)).size).toBe(47);
+    expect(Object.keys(EXERCISE_MAP)).toHaveLength(47);
   });
 
   it('cobre as cinco categorias', () => {

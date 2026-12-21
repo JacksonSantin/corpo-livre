@@ -18,6 +18,7 @@ const SPECS: Record<string, FigureSpec> = {
   'flexao-explosiva': push.explosivePushup,
   'flexao-pike': push.pikePushup,
   'pike-isometrico': push.pikeHold,
+  'pike-pes-elevados': push.elevatedPikePushup,
   // pernas
   agachamento: legs.squat,
   'agachamento-sumo': legs.sumoSquat,

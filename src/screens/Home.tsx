@@ -310,8 +310,13 @@ export function HomeScreen({
         <div className="week-strip">
           {week.map((day, i) => {
             const isToday = dateKey(addDays(monday, i)) === todayKey;
+            const isPlanned = plan.trainingDays.includes(i);
             return (
-              <div key={day.label} className={`week-day ${day.trained ? 'is-trained' : ''} ${isToday ? 'is-today' : ''}`}>
+              <div
+                key={day.label}
+                className={`week-day ${day.trained ? 'is-trained' : ''} ${isToday ? 'is-today' : ''} ${isPlanned ? 'is-planned' : ''}`}
+                title={isPlanned ? 'Dia de treino planejado' : 'Dia de descanso'}
+              >
                 <span>{day.label}</span>
                 <em>{day.trained ? <Check size={15} strokeWidth={3} /> : isToday ? <span className="today-dot" /> : null}</em>
               </div>
