@@ -351,6 +351,79 @@ export const legRaise: FigureSpec = {
   ],
 };
 
+// ───────────── abdominal completo ─────────────
+export const sitUp: FigureSpec = {
+  yaw: -75,
+  steps: [
+    {
+      body: { ...SUPINE, ...KNEES_UP, lArm: straight([180, 0]), rArm: straight([180, 0]) },
+      caption: 'Deite com joelhos flexionados, pés apoiados e braços para o teto.',
+      moveMs: 1100,
+      holdMs: 300,
+    },
+    {
+      body: { pelvis: PELVIS_LYING, trunk: [200, 0], spine: 15, ...KNEES_UP, lArm: straight([95, 0]), rArm: straight([95, 0]) },
+      active: CORE,
+      caption: 'Suba o tronco até quase sentar, levando as mãos à frente.',
+      moveMs: 1200,
+      holdMs: 400,
+    },
+  ],
+};
+
+// ───────────── toque nos calcanhares ─────────────
+const HEEL_BASE: BodySpec = { pelvis: PELVIS_LYING, trunk: [250, 0], spine: 20, ...KNEES_UP };
+const HEEL_RIGHT: StepSpec = {
+  body: { ...HEEL_BASE, roll: -8, rArm: reach([0.3, 0.08, -0.24], [180, 0]), lArm: reach([0, 0.18, 0.28], [180, 0]) },
+  active: CORE,
+  caption: 'Incline o tronco e toque o calcanhar direito.',
+  moveMs: 700,
+  holdMs: 250,
+};
+
+export const heelTaps: FigureSpec = {
+  yaw: -55,
+  pitch: 25,
+  steps: [HEEL_RIGHT, mirrorStep(HEEL_RIGHT, 'Agora toque o calcanhar esquerdo, sem apoiar os ombros.')],
+  main: 0,
+};
+
+// ───────────── tesoura ─────────────
+const SCISSOR: StepSpec = {
+  body: { ...SUPINE, ...HANDS_BY_HIPS, lLeg: straight([102, 2]), rLeg: straight([130, -2]) },
+  active: ['pelvis', 'lHip', 'rHip'],
+  caption: 'Lombar colada no chão: uma perna sobe enquanto a outra desce.',
+  moveMs: 600,
+  holdMs: 100,
+};
+
+export const scissors: FigureSpec = {
+  yaw: -75,
+  steps: [SCISSOR, mirrorStep(SCISSOR, 'Troque as pernas sem encostar no chão.')],
+  main: 0,
+};
+
+// ───────────── canivete ─────────────
+export const vUp: FigureSpec = {
+  yaw: -80,
+  main: 1,
+  steps: [
+    {
+      body: { ...SUPINE, lArm: straight([276, 0]), rArm: straight([276, 0]), lLeg: straight([95, 0]), rLeg: straight([95, 0]) },
+      caption: 'Deite estendido, braços atrás da cabeça.',
+      moveMs: 1100,
+      holdMs: 300,
+    },
+    {
+      body: { pelvis: PELVIS_LYING, trunk: [225, 0], spine: 10, lArm: straight([105, 0]), rArm: straight([105, 0]), lLeg: straight([140, 0]), rLeg: straight([140, 0]) },
+      active: [...CORE, 'lHip', 'rHip'],
+      caption: 'Suba tronco e pernas juntos, levando as mãos em direção aos pés.',
+      moveMs: 1100,
+      holdMs: 500,
+    },
+  ],
+};
+
 // ───────────── abdominal bicicleta ─────────────
 const HANDS_BEHIND_HEAD = {
   lArm: reach([-0.62, 0.38, 0.09], [120, 90]),

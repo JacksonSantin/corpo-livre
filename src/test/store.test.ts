@@ -248,4 +248,18 @@ describe('store do app', () => {
     state().updateSettings({ band: false });
     expect(JSON.stringify(state().plan)).not.toContain('-elastico');
   });
+
+  it('mochila adiciona 2 extras e convive com o elástico', () => {
+    const state = () => useAppStore.getState();
+    state().completeOnboarding(profile);
+    const base = state().plan!.sessions[0].items.length;
+
+    state().updateSettings({ backpack: true });
+    expect(state().plan!.sessions[0].items).toHaveLength(base + 2);
+    state().updateSettings({ band: true });
+    expect(state().plan!.sessions[0].items).toHaveLength(base + 4);
+    state().updateSettings({ backpack: false });
+    expect(state().plan!.sessions[0].items).toHaveLength(base + 2);
+    expect(JSON.stringify(state().plan)).not.toContain('-mochila');
+  });
 });

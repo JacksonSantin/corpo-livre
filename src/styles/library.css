@@ -5,6 +5,10 @@
   --cat: var(--accent);
   --cat-soft: var(--accent-soft);
 }
+[data-cat='puxar'] {
+  --cat: var(--accent);
+  --cat-soft: var(--accent-soft);
+}
 [data-cat='pernas'] {
   --cat: var(--indigo);
   --cat-soft: var(--indigo-soft);

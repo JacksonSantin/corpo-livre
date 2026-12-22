@@ -20,6 +20,7 @@ import {
   UserRound,
   Vibrate,
   Volume2,
+  Backpack,
   Dumbbell,
   Eye,
   Moon,
@@ -344,6 +345,16 @@ export function ProfileScreen({ onReconfigure }: { onReconfigure: () => void }) 
               <span>Adiciona 2 exercícios com mini band a cada treino que falta.</span>
             </div>
             <Toggle checked={!!settings.band} onChange={(v) => updateSettings({ band: v })} label="Tenho elástico" />
+          </div>
+          <div className="setting-row">
+            <span className="setting-icon tone-mint">
+              <Backpack size={19} />
+            </span>
+            <div className="setting-copy">
+              <strong>Mochila com peso</strong>
+              <span>Adiciona 2 exercícios com mochila e livros a cada treino que falta.</span>
+            </div>
+            <Toggle checked={!!settings.backpack} onChange={(v) => updateSettings({ backpack: v })} label="Mochila com peso" />
           </div>
           <div className="setting-row">
             <span className="setting-icon tone-accent">

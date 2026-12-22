@@ -6,6 +6,7 @@ import * as core from './core';
 import * as cardio from './cardio';
 import * as mobility from './mobility';
 import * as band from './band';
+import * as backpack from './backpack';
 
 const SPECS: Record<string, FigureSpec> = {
   // empurrar
@@ -39,7 +40,18 @@ const SPECS: Record<string, FigureSpec> = {
   'abducao-elastico': band.bandAbduction,
   'coice-elastico': band.bandKickback,
   'abertura-elastico': band.pullApart,
+  // mochila
+  'agachamento-mochila': backpack.backpackSquat,
+  'stiff-mochila': backpack.backpackDeadlift,
+  'remada-mochila': backpack.backpackRow,
+  'rosca-mochila': backpack.backpackCurl,
+  'desenvolvimento-mochila': backpack.backpackPress,
+  'giro-russo-mochila': backpack.russianTwist,
   // core
+  'abdominal-completo': core.sitUp,
+  'toque-calcanhar': core.heelTaps,
+  tesoura: core.scissors,
+  canivete: core.vUp,
   'prancha-frontal': core.plank,
   'prancha-lateral': core.sidePlank,
   'hollow-hold': core.hollowHold,

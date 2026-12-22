@@ -330,21 +330,22 @@ function compoundPoolFor(profile: Profile, week: number, role: 'squat' | 'lunge'
 }
 
 function corePoolFor(profile: Profile): string[] {
-  const base = ['dead-bug', 'bird-dog', 'crunch-abdominal', 'crunch-reverso', 'superman'];
-  const extra = ['elevacao-pernas', 'bicicleta', 'prancha-toque-ombro'];
+  const base = ['dead-bug', 'bird-dog', 'crunch-abdominal', 'crunch-reverso', 'superman', 'toque-calcanhar'];
+  const extra = ['elevacao-pernas', 'bicicleta', 'prancha-toque-ombro', 'abdominal-completo', 'tesoura'];
+  if (profile.level === 'avancado') extra.push('canivete');
   if (profile.level === 'iniciante') {
-    if (profile.goal === 'forca' || profile.goal === 'habilidades') return ['dead-bug', 'bird-dog', 'superman', 'crunch-abdominal', 'crunch-reverso'];
-    if (profile.goal === 'hipertrofia') return ['crunch-abdominal', 'crunch-reverso', 'dead-bug', 'bird-dog', 'superman'];
+    if (profile.goal === 'forca' || profile.goal === 'habilidades') return ['dead-bug', 'bird-dog', 'superman', 'crunch-abdominal', 'crunch-reverso', 'toque-calcanhar'];
+    if (profile.goal === 'hipertrofia') return ['crunch-abdominal', 'crunch-reverso', 'toque-calcanhar', 'dead-bug', 'bird-dog', 'superman'];
     return base;
   }
   const all = levelCore(profile.level, [...base, ...extra]);
   if (profile.goal === 'forca' || profile.goal === 'habilidades') {
-    return ['dead-bug', 'prancha-toque-ombro', 'bird-dog', 'superman', 'elevacao-pernas', 'crunch-reverso', 'bicicleta', 'crunch-abdominal'].filter((id) => all.includes(id));
+    return ['dead-bug', 'prancha-toque-ombro', 'bird-dog', 'superman', 'elevacao-pernas', 'crunch-reverso', 'bicicleta', 'crunch-abdominal', 'abdominal-completo', 'tesoura', 'canivete', 'toque-calcanhar'].filter((id) => all.includes(id));
   }
   if (profile.goal === 'hipertrofia') {
-    return ['crunch-abdominal', 'bicicleta', 'elevacao-pernas', 'crunch-reverso', 'dead-bug', 'prancha-toque-ombro', 'bird-dog', 'superman'].filter((id) => all.includes(id));
+    return ['crunch-abdominal', 'bicicleta', 'elevacao-pernas', 'crunch-reverso', 'dead-bug', 'prancha-toque-ombro', 'bird-dog', 'superman', 'abdominal-completo', 'tesoura', 'canivete', 'toque-calcanhar'].filter((id) => all.includes(id));
   }
-  if (profile.goal === 'saude') return ['dead-bug', 'bird-dog', 'superman', 'crunch-abdominal', 'crunch-reverso', 'bicicleta', 'elevacao-pernas'].filter((id) => all.includes(id));
+  if (profile.goal === 'saude') return ['dead-bug', 'bird-dog', 'superman', 'crunch-abdominal', 'crunch-reverso', 'bicicleta', 'elevacao-pernas', 'toque-calcanhar'].filter((id) => all.includes(id));
   return all;
 }
 
@@ -435,6 +436,7 @@ function prescribe(
       'prancha-lateral': 0.8,
       'hollow-hold': 0.75,
       superman: 0.8,
+      tesoura: 0.8,
     };
     const factor = factors[ex.id] ?? 1;
     const value = (start + (end - start) * progress) * levelF * factor * deloadF;
@@ -714,16 +716,25 @@ const BAND_IDS = [
   'abertura-elastico',
 ];
 
+const BACKPACK_IDS = [
+  'agachamento-mochila',
+  'remada-mochila',
+  'stiff-mochila',
+  'desenvolvimento-mochila',
+  'rosca-mochila',
+  'giro-russo-mochila',
+];
+
 /**
- * Liga ou desliga os itens extras com elástico: dois por treino pendente, sem tirar nenhum do plano.
+ * Liga ou desliga os itens extras com equipamento (elástico, mochila): dois de cada por treino pendente, sem tirar nenhum do plano.
  * Treinos em `keep` (feitos ou em andamento) e o teste final ficam como estão.
  */
-export function withBandExtras(plan: Plan, on: boolean, keep: ReadonlySet<string> = new Set()): Plan {
+export function withExtras(plan: Plan, use: { band?: boolean; backpack?: boolean }, keep: ReadonlySet<string> = new Set()): Plan {
   const sessions = plan.sessions.map((session, index) => {
     if (session.isTest || keep.has(session.id)) return session;
-    const items = session.items.filter((i) => !BAND_IDS.includes(i.exerciseId));
-    if (on) {
-      const pool = BAND_IDS.filter((id) => allowed(EXERCISE_MAP[id], plan.profile));
+    const items = session.items.filter((i) => ![...BAND_IDS, ...BACKPACK_IDS].includes(i.exerciseId));
+    for (const ids of [use.band ? BAND_IDS : [], use.backpack ? BACKPACK_IDS : []]) {
+      const pool = ids.filter((id) => allowed(EXERCISE_MAP[id], plan.profile));
       const extras: PlanItem[] = rotate(pool, index * 2)
         .slice(0, 2)
         .map((id) => ({

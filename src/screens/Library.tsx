@@ -260,7 +260,7 @@ export function LibraryScreen({ onOpen }: { onOpen: (id: string) => void }) {
       <div className="notice notice-soft">
         <Info size={18} />
         <p>
-          Os exercícios usam o peso do corpo ou um elástico (mini band). Alguns pedem uma parede ou um apoio doméstico firme, como um
+          Os exercícios usam o peso do corpo um elástico (mini band) ou uma mochila com livros. Alguns pedem uma parede ou um apoio doméstico firme, como um
           sofá ou uma cadeira — nunca aparelhos de academia.
         </p>
       </div>

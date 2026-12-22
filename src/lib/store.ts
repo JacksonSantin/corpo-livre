@@ -9,7 +9,7 @@ import type {
   WorkoutLog,
 } from '../types';
 import { migrateLegacyIds } from '../data/exercises';
-import { generatePlan, sanitizeTrainingDays, withBandExtras } from './plan';
+import { generatePlan, sanitizeTrainingDays, withExtras } from './plan';
 import { dateKey } from './labels';
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -21,6 +21,7 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: 'dark',
   autoAdvance: true,
   band: false,
+  backpack: false,
 };
 
 const EMPTY_DATA: AppData = {
@@ -54,7 +55,7 @@ const newId = (prefix: string) => `${prefix}-${Date.now().toString(36)}-${(idCou
 export const useAppStore = create<AppStore>()(
   persist(
     (set, get) => {
-      const newPlan = (profile: Profile) => withBandExtras(generatePlan(profile), !!get().settings.band);
+      const newPlan = (profile: Profile) => withExtras(generatePlan(profile), get().settings);
       return {
         ...EMPTY_DATA,
         completeOnboarding: (profile) => {
@@ -130,10 +131,10 @@ export const useAppStore = create<AppStore>()(
         updateSettings: (patch) =>
           set((state) => {
             const settings = { ...state.settings, ...patch };
-            if (patch.band === undefined || !state.plan) return { settings };
+            if ((patch.band === undefined && patch.backpack === undefined) || !state.plan) return { settings };
             const keep = new Set(state.logs.map((l) => l.sessionId));
             if (state.activeWorkout) keep.add(state.activeWorkout.sessionId);
-            return { settings, plan: withBandExtras(state.plan, patch.band, keep) };
+            return { settings, plan: withExtras(state.plan, settings, keep) };
           }),
         startWorkout: (sessionId) => {
           const existing = get().activeWorkout;

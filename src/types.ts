@@ -5,6 +5,7 @@ export type FocusArea = 'corpo-inteiro' | 'superiores' | 'inferiores' | 'core';
 export type Limitation = 'joelhos' | 'ombros' | 'lombar' | 'punhos';
 export type ExerciseCategory =
   | 'empurrar'
+  | 'puxar'
   | 'pernas'
   | 'core'
   | 'cardio'
@@ -148,6 +149,8 @@ export interface Settings {
   autoAdvance: boolean;
   /** Inclui exercícios extras com elástico (mini band) nos treinos. */
   band?: boolean;
+  /** Inclui exercícios extras com mochila carregada de livros. */
+  backpack?: boolean;
 }
 
 export interface AppData {

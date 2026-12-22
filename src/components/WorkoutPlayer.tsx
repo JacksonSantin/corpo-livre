@@ -244,6 +244,9 @@ export function WorkoutPlayer({
 
       updateActive({ setsDone: nextSets, itemIndex: nextIndex, elapsedSeconds: elapsedRef.current });
       setLastDone({ n: itemSetsDone + 1, of: currentItem.sets });
+      // A próxima série começa do zero; sem isto ela já nasce "completa" e pula para o descanso.
+      setWorkElapsed(0);
+      setPaused(false);
       playCue('done', settings.sound);
       void hapticTap(settings.haptics, 'medium');
 

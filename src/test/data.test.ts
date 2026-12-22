@@ -3,17 +3,17 @@ import { CATEGORY_LABELS, EXERCISES, EXERCISE_MAP, getExercise, migrateLegacyIds
 import { hasFigure } from '../data/figures';
 
 describe('catálogo de exercícios', () => {
-  it('tem 53 exercícios com IDs únicos', () => {
-    expect(EXERCISES).toHaveLength(53);
-    expect(new Set(EXERCISES.map((e) => e.id)).size).toBe(53);
-    expect(Object.keys(EXERCISE_MAP)).toHaveLength(53);
+  it('tem 63 exercícios com IDs únicos', () => {
+    expect(EXERCISES).toHaveLength(63);
+    expect(new Set(EXERCISES.map((e) => e.id)).size).toBe(63);
+    expect(Object.keys(EXERCISE_MAP)).toHaveLength(63);
   });
 
-  it('cobre as cinco categorias', () => {
+  it('cobre as seis categorias', () => {
     const counts: Record<string, number> = {};
     for (const ex of EXERCISES) counts[ex.category] = (counts[ex.category] ?? 0) + 1;
     expect(Object.keys(counts).sort()).toEqual(Object.keys(CATEGORY_LABELS).sort());
-    for (const cat of Object.keys(CATEGORY_LABELS)) expect(counts[cat]).toBeGreaterThanOrEqual(6);
+    for (const cat of Object.keys(CATEGORY_LABELS)) expect(counts[cat]).toBeGreaterThanOrEqual(cat === 'puxar' ? 2 : 6);
   });
 
   it('cada exercício tem figura 3D e conteúdo didático completo', () => {

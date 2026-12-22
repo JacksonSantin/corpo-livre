@@ -166,7 +166,7 @@ async function main() {
     await nav('Biblioteca');
     await page.locator('.search-box input').waitFor();
     const totalCards = await page.locator('.exercise-card').count();
-    assert.equal(totalCards, 53);
+    assert.equal(totalCards, 63);
     await page.locator('.search-box input').fill('flexão');
     await page.waitForTimeout(150);
     const filtered = await page.locator('.exercise-card').count();
@@ -378,6 +378,31 @@ async function main() {
     assert.notEqual(newSession, runningSession, 'novo treino deve substituir o anterior');
     await page.clock.runFor(300);
     // Sai para poder limpar tudo no perfil.
+    await page.getByRole('button', { name: 'Sair do treino' }).click();
+    await page.getByRole('button', { name: /Sair e continuar depois/ }).click();
+    await page.locator('.player').waitFor({ state: 'detached' });
+
+    step('Player: 2ª série por tempo recomeça com o cronômetro cheio');
+    await page.evaluate(() => {
+      const data = JSON.parse(localStorage.getItem('corpo-livre-v1'));
+      const active = data.state.activeWorkout;
+      data.state.plan.sessions.find((x) => x.id === active.sessionId).items[0].sets = 2;
+      data.state.settings.reducedMotion = true;
+      localStorage.setItem('corpo-livre-v1', JSON.stringify(data));
+    });
+    await page.reload();
+    const resume = page.locator('.hero-card .btn-primary');
+    await resume.or(page.locator('.player-work')).first().waitFor();
+    if (!(await page.locator('.player-work').count())) await resume.click();
+    await page.locator('.player-work').waitFor();
+    await page.clock.runFor(600);
+    const fullTime = await page.locator('.timer-value strong').innerText();
+    await page.clock.runFor((Number(fullTime.split(':')[1]) + 2) * 1000);
+    await page.locator('.player-rest').waitFor();
+    await page.getByRole('button', { name: /Pular descanso/ }).click();
+    await page.clock.runFor(600);
+    assert.equal(await page.locator('.player-rest').count(), 0, '2ª série não pode pular direto para o descanso');
+    assert.ok((await page.locator('.timer-value strong').innerText()) >= fullTime, '2ª série deve começar cheia');
     await page.getByRole('button', { name: 'Sair do treino' }).click();
     await page.getByRole('button', { name: /Sair e continuar depois/ }).click();
     await page.locator('.player').waitFor({ state: 'detached' });
