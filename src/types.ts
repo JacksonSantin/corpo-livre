@@ -146,6 +146,8 @@ export interface Settings {
   reminderTime: string; // HH:mm
   theme: 'dark' | 'light';
   autoAdvance: boolean;
+  /** Inclui exercícios extras com elástico (mini band) nos treinos. */
+  band?: boolean;
 }
 
 export interface AppData {

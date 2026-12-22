@@ -166,7 +166,7 @@ async function main() {
     await nav('Biblioteca');
     await page.locator('.search-box input').waitFor();
     const totalCards = await page.locator('.exercise-card').count();
-    assert.equal(totalCards, 47);
+    assert.equal(totalCards, 53);
     await page.locator('.search-box input').fill('flexão');
     await page.waitForTimeout(150);
     const filtered = await page.locator('.exercise-card').count();

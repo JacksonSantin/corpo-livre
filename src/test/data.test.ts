@@ -3,10 +3,10 @@ import { CATEGORY_LABELS, EXERCISES, EXERCISE_MAP, getExercise, migrateLegacyIds
 import { hasFigure } from '../data/figures';
 
 describe('catálogo de exercícios', () => {
-  it('tem 47 exercícios com IDs únicos', () => {
-    expect(EXERCISES).toHaveLength(47);
-    expect(new Set(EXERCISES.map((e) => e.id)).size).toBe(47);
-    expect(Object.keys(EXERCISE_MAP)).toHaveLength(47);
+  it('tem 53 exercícios com IDs únicos', () => {
+    expect(EXERCISES).toHaveLength(53);
+    expect(new Set(EXERCISES.map((e) => e.id)).size).toBe(53);
+    expect(Object.keys(EXERCISE_MAP)).toHaveLength(53);
   });
 
   it('cobre as cinco categorias', () => {

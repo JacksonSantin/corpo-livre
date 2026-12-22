@@ -20,6 +20,7 @@ import {
   UserRound,
   Vibrate,
   Volume2,
+  Dumbbell,
   Eye,
   Moon,
   Sun,
@@ -333,6 +334,16 @@ export function ProfileScreen({ onReconfigure }: { onReconfigure: () => void }) 
               <span>Bonecos em pose estática para economizar bateria.</span>
             </div>
             <Toggle checked={settings.reducedMotion} onChange={toggle('reducedMotion')} label="Animações reduzidas" />
+          </div>
+          <div className="setting-row">
+            <span className="setting-icon tone-mint">
+              <Dumbbell size={19} />
+            </span>
+            <div className="setting-copy">
+              <strong>Tenho elástico</strong>
+              <span>Adiciona 2 exercícios com mini band a cada treino que falta.</span>
+            </div>
+            <Toggle checked={!!settings.band} onChange={(v) => updateSettings({ band: v })} label="Tenho elástico" />
           </div>
           <div className="setting-row">
             <span className="setting-icon tone-accent">

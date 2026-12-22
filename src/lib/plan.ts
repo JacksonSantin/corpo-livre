@@ -705,6 +705,44 @@ function buildTestItems(profile: Profile, pushIdx: number): PlanItem[] {
   ];
 }
 
+const BAND_IDS = [
+  'caminhada-lateral-elastico',
+  'agachamento-elastico',
+  'ponte-gluteo-elastico',
+  'abducao-elastico',
+  'coice-elastico',
+  'abertura-elastico',
+];
+
+/**
+ * Liga ou desliga os itens extras com elástico: dois por treino pendente, sem tirar nenhum do plano.
+ * Treinos em `keep` (feitos ou em andamento) e o teste final ficam como estão.
+ */
+export function withBandExtras(plan: Plan, on: boolean, keep: ReadonlySet<string> = new Set()): Plan {
+  const sessions = plan.sessions.map((session, index) => {
+    if (session.isTest || keep.has(session.id)) return session;
+    const items = session.items.filter((i) => !BAND_IDS.includes(i.exerciseId));
+    if (on) {
+      const pool = BAND_IDS.filter((id) => allowed(EXERCISE_MAP[id], plan.profile));
+      const extras: PlanItem[] = rotate(pool, index * 2)
+        .slice(0, 2)
+        .map((id) => ({
+          exerciseId: id,
+          block: 'principal',
+          sets: session.isDeload ? 1 : 2,
+          reps: EXERCISE_MAP[id].perSide ? 10 : 12,
+          restSeconds: 30,
+          perSide: EXERCISE_MAP[id].perSide,
+        }));
+      const end = items.findIndex((i) => i.block === 'finalizacao');
+      items.splice(end < 0 ? items.length : end, 0, ...extras);
+    }
+    return { ...session, items, estimatedMinutes: Math.max(5, Math.round(estimateSeconds(items) / 60)) };
+  });
+  const totalMinutes = sessions.reduce((sum, s) => sum + s.estimatedMinutes, 0);
+  return { ...plan, sessions, summary: { ...plan.summary, totalMinutes } };
+}
+
 export function generatePlan(input: Profile, now: Date = new Date()): Plan {
   const profile = normalizeProfile(input);
   const weeks = profile.weeks;

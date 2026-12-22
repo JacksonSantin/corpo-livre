@@ -154,7 +154,7 @@ export function LibraryScreen({ onOpen }: { onOpen: (id: string) => void }) {
     <div className="screen library-screen">
       <header className="page-head library-head">
         <div>
-          <div className="eyebrow">{EXERCISES.length} movimentos com o peso do corpo</div>
+          <div className="eyebrow">{EXERCISES.length} movimentos para treinar em casa</div>
           <h1>Biblioteca</h1>
         </div>
         <span className="page-mark" aria-hidden="true">
@@ -260,7 +260,7 @@ export function LibraryScreen({ onOpen }: { onOpen: (id: string) => void }) {
       <div className="notice notice-soft">
         <Info size={18} />
         <p>
-          Todos os exercícios usam apenas o peso do corpo. Alguns pedem uma parede ou um apoio doméstico firme, como um
+          Os exercícios usam o peso do corpo ou um elástico (mini band). Alguns pedem uma parede ou um apoio doméstico firme, como um
           sofá ou uma cadeira — nunca aparelhos de academia.
         </p>
       </div>

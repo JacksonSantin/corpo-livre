@@ -5,6 +5,7 @@ import * as legs from './legs';
 import * as core from './core';
 import * as cardio from './cardio';
 import * as mobility from './mobility';
+import * as band from './band';
 
 const SPECS: Record<string, FigureSpec> = {
   // empurrar
@@ -31,6 +32,13 @@ const SPECS: Record<string, FigureSpec> = {
   'ponte-gluteo-unilateral': legs.singleLegBridge,
   'bom-dia': legs.goodMorning,
   'agachamento-pistol': legs.pistolSquat,
+  // elástico
+  'caminhada-lateral-elastico': band.sideWalk,
+  'agachamento-elastico': band.bandSquat,
+  'ponte-gluteo-elastico': band.bandBridge,
+  'abducao-elastico': band.bandAbduction,
+  'coice-elastico': band.bandKickback,
+  'abertura-elastico': band.pullApart,
   // core
   'prancha-frontal': core.plank,
   'prancha-lateral': core.sidePlank,

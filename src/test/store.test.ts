@@ -225,4 +225,27 @@ describe('store do app', () => {
     useAppStore.getState().replaceData({ plan });
     expect(useAppStore.getState().plan!.sessions[0].items[0].exerciseId).toBe('pike-isometrico');
   });
+
+  it('elástico adiciona 2 extras nos treinos pendentes sem tirar nenhum, e desligar desfaz', () => {
+    const state = () => useAppStore.getState();
+    state().completeOnboarding(profile);
+    const before = state().plan!.sessions;
+    state().saveWorkout(log('l1', before[0].id));
+
+    state().updateSettings({ band: true });
+    const after = state().plan!.sessions;
+    expect(after[0]).toEqual(before[0]);
+    expect(after[after.length - 1]).toEqual(before[before.length - 1]);
+    const ids = after[1].items.map((i) => i.exerciseId);
+    expect(ids).toEqual(expect.arrayContaining(before[1].items.map((i) => i.exerciseId)));
+    expect(ids).toHaveLength(before[1].items.length + 2);
+    // limitação de joelhos do perfil
+    expect(JSON.stringify(after)).not.toContain('agachamento-elastico');
+
+    state().regeneratePlan(profile);
+    expect(state().plan!.sessions[0].items.some((i) => i.exerciseId.endsWith('-elastico'))).toBe(true);
+
+    state().updateSettings({ band: false });
+    expect(JSON.stringify(state().plan)).not.toContain('-elastico');
+  });
 });
