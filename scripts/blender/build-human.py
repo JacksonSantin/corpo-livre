@@ -6,29 +6,36 @@ Corpo de origem: "Human Base Meshes" 1.4.1, da Blender Foundation (CC0):
 https://download.blender.org/demo/asset-bundles/human-base-meshes/
 
 O script aplica a escala do esqueleto de src/lib/body.ts, veste calção e cabelo, cria os ossos
-com os nomes usados em src/lib/human-rig.ts e exporta uma malha só, com cor por vértice.
+com os nomes usados em src/lib/human-rig.ts e exporta uma malha só, com cor por vértice. Ao lado do
+.glb saem human-shade.webp (sombra e fibras) e human-muscles.png (grupo muscular de cada ponto).
 Eixos no Blender: -Y = frente, +X = esquerda do personagem, +Z = cima.
 """
 import sys
+from pathlib import Path
 
 import bmesh
 import bpy
 import numpy as np
 from mathutils import Vector
 
+sys.path.insert(0, str(Path(__file__).parent))
+import muscles  # noqa: E402
+
 ARGS = globals().get("HUMAN_ARGS") or sys.argv[sys.argv.index("--") + 1:]
 SRC, OUT = ARGS[:2]
 SCALE = 1.04  # quadril, joelho e cabeça do modelo caem na altura das juntas do app
 
-SKIN = (0.56, 0.29, 0.18)
-LIPS = (0.44, 0.17, 0.13)
-HAIR = (0.028, 0.018, 0.014)
-SHORTS = (0.045, 0.05, 0.13)
-TRIM = (0.85, 0.2, 0.06)
-SCLERA = (0.8, 0.78, 0.74)
-IRIS = (0.09, 0.04, 0.02)
+SKIN = (0.78, 0.78, 0.77)
+LIPS = (0.42, 0.40, 0.40)
+HAIR = (0.018, 0.018, 0.02)
+SHORTS = (0.022, 0.022, 0.026)
+SCLERA = (0.8, 0.8, 0.78)
+IRIS = (0.06, 0.06, 0.07)
+# Alfa da cor do vértice: quanto da textura de músculos o ponto recebe.
+FULL, TINT_ONLY, NONE = 1, 0.5, 0
+TEXTURE = 1024
 
-HEM_Z, WAIST_Z = 0.60, 1.02
+HEM_Z, WAIST_Z = 0.72, 1.02
 
 for o in list(bpy.data.objects):
     bpy.data.objects.remove(o)
@@ -38,6 +45,51 @@ with bpy.data.libraries.load(SRC, link=False) as (_, dst):
 body, *eyes = dst.objects
 for o in (body, *eyes):
     bpy.context.scene.collection.objects.link(o)
+
+
+def read(items, prop, width, dtype=float):
+    values = np.zeros(len(items) * width, dtype)
+    items.foreach_get(prop, values)
+    return values.reshape(-1, width)
+
+
+def save_image(name, values):
+    """Grava um canal (0 a 255) como imagem cinza, sem conversão de cor."""
+    img = bpy.data.images.new(name, TEXTURE, TEXTURE, alpha=False)
+    img.colorspace_settings.name = "Non-Color"
+    px = np.ones((TEXTURE, TEXTURE, 4), np.float32)
+    px[..., :3] = values[..., None] / 255
+    img.pixels.foreach_set(px.ravel())
+    img.file_format = "WEBP" if name.endswith("webp") else "PNG"
+    img.save(filepath=str(Path(OUT).with_name(name)), quality=82)
+
+
+# ───────── textura dos músculos ─────────
+# No mapa original o lado esquerdo repete o direito, duas unidades acima: juntos, ocupam a mesma área.
+uv_layer = body.data.uv_layers[0]
+uv = read(uv_layer.data, "uv", 2)
+uv[:, 1] %= 2
+uv_layer.data.foreach_set("uv", uv.ravel())
+bpy.context.view_layer.objects.active = body
+bpy.context.scene.tool_settings.use_uv_select_sync = True
+bpy.ops.object.mode_set(mode="EDIT")
+bpy.ops.mesh.select_all(action="SELECT")
+bpy.ops.uv.average_islands_scale()
+bpy.ops.uv.pack_islands(merge_overlap=True, margin=0.004, rotate=True)
+bpy.ops.object.mode_set(mode="OBJECT")
+body.modifiers["Multires"].levels = 2
+fine_body = body.evaluated_get(bpy.context.evaluated_depsgraph_get())
+fine = fine_body.to_mesh()
+fine.calc_loop_triangles()
+shade, group = muscles.texture(
+    TEXTURE, read(fine.vertices, "co", 3), read(fine.vertices, "normal", 3), read(fine.edges, "vertices", 2, int),
+    read(fine.loop_triangles, "vertices", 3, int),
+    read(fine.uv_layers[0].data, "uv", 2)[read(fine.loop_triangles, "loops", 3, int)],
+)
+fine_body.to_mesh_clear()
+save_image("human-shade.webp", np.round(shade * 255))
+save_image("human-muscles.png", group)
+
 body.modifiers.clear()
 body.location = (0, 0, 0)
 body.scale = (SCALE,) * 3
@@ -120,10 +172,10 @@ print({k: [round(c, 3) for c in v] for k, v in J.items()})
 
 
 # ───────── cor por vértice ─────────
-def paint(o, colors):
+def paint(o, colors, muscle=NONE):
     a = o.data.color_attributes.new("Color", "FLOAT_COLOR", "POINT")
     arr = np.ones((len(o.data.vertices), 4))
-    arr[:, :3] = colors
+    arr[:, :3], arr[:, 3] = colors, muscle
     a.data.foreach_set("color", arr.ravel())
     o.data.color_attributes.render_color_index = 0
 
@@ -162,7 +214,7 @@ for v in bm.verts:
         v.co += Vector((v.normal.x, v.normal.y, 0)).normalized() * 0.009
         continue
     down = min(1, max(0, (WAIST_Z - v.co.z) / (WAIST_Z - HEM_Z)))
-    v.co += v.normal * (0.012 + 0.014 * down)
+    v.co += v.normal * (0.009 + 0.009 * down)
     v.co.x += 0.004 * down * (1 if v.co.x > 0 else -1)
 bm.normal_update()
 bm.to_mesh(shorts.data)
@@ -174,8 +226,7 @@ bpy.ops.object.modifier_apply(modifier=sol.name)
 z = np.array([v.co.z for v in shorts.data.vertices])
 colors = np.tile(SHORTS, (len(z), 1))
 colors[z > WAIST_Z - 0.03] = np.array(SHORTS) * 0.45
-colors[z < HEM_Z + 0.014] = TRIM
-paint(shorts, colors)
+paint(shorts, colors, TINT_ONLY)
 
 # cabelo curto: casca do couro cabeludo, com a linha da testa, a costeleta e a nuca bem marcadas
 FOREHEAD, TEMPLE_Y = 1.647 * SCALE, -0.062 * SCALE
@@ -254,7 +305,7 @@ thick = 0.0042 * (1 - 0.6 * t)
 blend(face * ramp(-np.abs(u[:, 2] - arch), -thick - 0.0015, -thick + 0.0015) * ramp(ax, 0.011, 0.016) * ramp(-ax, -0.056, -0.05) * 0.9, HAIR)
 lip = np.sqrt(np.clip(1 - (ax / 0.028) ** 2, 0, 1))
 blend((u[:, 1] < -0.1) * ramp(0.0105 * lip - np.abs(u[:, 2] - 1.505), -0.001, 0.002) * 0.7, LIPS)
-paint(body, colors)
+paint(body, colors, FULL)
 
 # pele coberta pelo calção não aparece e atravessaria o tecido: sai
 bm = bmesh.new()
@@ -343,8 +394,9 @@ for o in (body, shorts, hair, *eyes):
     for a in list(o.data.attributes):
         if a.name.startswith(".sculpt"):
             o.data.attributes.remove(a)
-    while o.data.uv_layers:
-        o.data.uv_layers.remove(o.data.uv_layers[0])
+    for name in [u.name for u in o.data.uv_layers][1:]:
+        o.data.uv_layers.remove(o.data.uv_layers[name])
+    o.data.uv_layers[0].name = "UVMap"
     o.data.materials.clear()
     o.data.shade_smooth()
 select(body, shorts, hair, *eyes)
@@ -369,6 +421,6 @@ if not any(m.type == "ARMATURE" for m in human.modifiers):
 select(human, arm)
 bpy.ops.export_scene.gltf(
     filepath=OUT, export_format="GLB", use_selection=True, export_animations=False, export_yup=True,
-    export_texcoords=False, export_vertex_color="ACTIVE", export_influence_nb=4,
+    export_texcoords=True, export_vertex_color="ACTIVE", export_influence_nb=4,
 )
 print(len(human.data.vertices), "vértices ->", OUT)

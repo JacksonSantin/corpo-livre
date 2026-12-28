@@ -1,8 +1,7 @@
 // Figuras: core.
-import type { BodySpec, Dir, FigureSpec, Joint, LimbFK, StepSpec, V3 } from '../../lib/body';
-import { LYING_Y, floor, keep, mirrorStep, reach, straight } from './kit';
+import type { BodySpec, Dir, FigureSpec, LimbFK, StepSpec, V3 } from '../../lib/body';
+import { HANDS_HEAD, LYING_Y, floor, keep, mirrorStep, reach, straight } from './kit';
 
-const CORE: Joint[] = ['pelvis', 'chest', 'neck'];
 const PELVIS_LYING: V3 = [0, LYING_Y, 0];
 
 /** Deitado de barriga para cima (cabeça para trás, -x). */
@@ -37,14 +36,12 @@ export const plank: FigureSpec = {
   steps: [
     {
       body: PLANK,
-      active: CORE,
       caption: 'Antebraços no chão, cotovelos abaixo dos ombros e pernas estendidas.',
       moveMs: 1400,
       holdMs: 1200,
     },
     {
       body: { ...PLANK, pelvis: [-0.528, 0.24, 0], spine: 2 },
-      active: [...CORE, 'lHip', 'rHip'],
       caption: 'Contraia abdômen e glúteos, corpo reto da cabeça aos pés, e respire.',
       moveMs: 1400,
       holdMs: 1200,
@@ -61,7 +58,7 @@ const SIDE_DOWN: StepSpec = {
     roll: 90,
     head: [118, 0],
     rArm: SIDE_ARM_R,
-    lArm: straight([70, 180]),
+    lArm: reach(floor(0.62, 0.32), [90, 120]), // mão livre no chão, à frente do peito
     lLeg: straight([84, 180]),
     rLeg: straight([84, 180]),
   },
@@ -80,10 +77,17 @@ const SIDE_UP: StepSpec = {
     lLeg: straight([90 - PLANK_TILT, 180]),
     rLeg: straight([90 - PLANK_TILT, 180]),
   },
-  active: [...CORE, 'rHip', 'lHip', 'rShoulder'],
   caption: 'Eleve o quadril até o corpo formar uma linha reta e segure.',
   moveMs: 1100,
   holdMs: 1500,
+};
+
+/** Entre um lado e outro o corpo passa pela prancha, em vez de rolar no ar. */
+const SIDE_SWITCH: StepSpec = {
+  body: { ...PLANK, pelvis: [0, 0.23, 0] },
+  caption: 'Passe pela prancha para trocar de lado.',
+  moveMs: 900,
+  holdMs: 200,
 };
 
 export const sidePlank: FigureSpec = {
@@ -93,8 +97,10 @@ export const sidePlank: FigureSpec = {
   steps: [
     SIDE_DOWN,
     SIDE_UP,
+    SIDE_SWITCH,
     mirrorStep(SIDE_DOWN, 'Troque o lado: apoie o outro antebraço no chão.'),
     mirrorStep(SIDE_UP, 'Eleve o quadril de novo e segure o mesmo tempo.'),
+    SIDE_SWITCH,
   ],
 };
 
@@ -120,7 +126,6 @@ export const hollowHold: FigureSpec = {
         lLeg: straight([112, 2]),
         rLeg: straight([112, -2]),
       },
-      active: [...CORE, 'lHip', 'rHip'],
       caption: 'Lombar colada no chão: eleve ombros e pernas em forma de banana e segure.',
       moveMs: 1200,
       holdMs: 1600,
@@ -150,7 +155,6 @@ export const superman: FigureSpec = {
         lLeg: straight([100, 177]),
         rLeg: straight([100, -177]),
       },
-      active: ['pelvis', 'chest', 'neck', 'lHip', 'rHip'],
       caption: 'Eleve braços, peito e pernas ao mesmo tempo, contraindo glúteos e costas.',
       moveMs: 1100,
       holdMs: 1500,
@@ -172,7 +176,6 @@ const QUADRUPED: BodySpec = {
 };
 const BIRD_REACH: StepSpec = {
   body: { ...QUADRUPED, rArm: straight([98, -3]), lLeg: straight([95, 178]) },
-  active: [...CORE, 'rShoulder', 'rElbow', 'rHand', 'lHip', 'lKnee', 'lFoot'],
   caption: 'Estenda o braço direito à frente e a perna esquerda para trás, quadril nivelado.',
   moveMs: 1100,
   holdMs: 900,
@@ -204,7 +207,6 @@ const DEAD_BUG_BASE: BodySpec = {
 };
 const DEAD_BUG_REACH: StepSpec = {
   body: { ...DEAD_BUG_BASE, rArm: straight([262, 0]), lLeg: straight([97, 0]) },
-  active: [...CORE, 'lHip', 'lKnee', 'lFoot', 'rShoulder', 'rElbow', 'rHand'],
   caption: 'Estenda o braço direito atrás da cabeça e a perna esquerda à frente, lombar no chão.',
   moveMs: 1300,
   holdMs: 500,
@@ -240,15 +242,13 @@ const HIGH_PLANK: BodySpec = {
   rLeg: straight([90 - HIGH_TILT, -173]),
 };
 const TAP_RIGHT: StepSpec = {
-  body: { ...HIGH_PLANK, roll: 4, rArm: reach([0.09, 0.56, 0.13], [40, -90]) },
-  active: [...CORE, 'lShoulder', 'lElbow', 'lHand'],
+  body: { ...HIGH_PLANK, roll: 2, rArm: { on: [0.15, 0.04, -0.01], bend: [60, -60] } },
   caption: 'Tire a mão direita do chão e toque o ombro esquerdo, sem balançar o quadril.',
   moveMs: 700,
   holdMs: 350,
 };
 const HIGH_PLANK_STEP: StepSpec = {
   body: HIGH_PLANK,
-  active: CORE,
   caption: 'Volte a mão ao chão.',
   moveMs: 650,
   holdMs: 200,
@@ -273,15 +273,17 @@ const KNEES_UP = {
 
 export const crunch: FigureSpec = {
   yaw: -75,
+  pitch: 28,
   steps: [
     {
       body: {
-        ...SUPINE,
+        pelvis: PELVIS_LYING,
+        trunk: [264, 0],
+        spine: 8,
         ...KNEES_UP,
-        lArm: reach([-0.4, 0.23, -0.06], [55, 90]),
-        rArm: reach([-0.4, 0.25, 0.06], [55, -90]),
+        ...HANDS_HEAD,
       },
-      caption: 'Deite com joelhos flexionados, pés apoiados e mãos cruzadas no peito.',
+      caption: 'Deite com joelhos flexionados, pés apoiados e mãos ao lado da cabeça.',
       moveMs: 1000,
       holdMs: 300,
     },
@@ -291,10 +293,8 @@ export const crunch: FigureSpec = {
         trunk: [245, 0],
         spine: 25,
         ...KNEES_UP,
-        lArm: reach([-0.3, 0.34, -0.06], [55, 90]),
-        rArm: reach([-0.3, 0.36, 0.06], [55, -90]),
+        ...HANDS_HEAD,
       },
-      active: CORE,
       caption: 'Contraia o abdômen e tire as escápulas do chão, sem puxar o pescoço.',
       moveMs: 900,
       holdMs: 500,
@@ -304,7 +304,8 @@ export const crunch: FigureSpec = {
 
 // ───────────── abdominal reverso ─────────────
 export const reverseCrunch: FigureSpec = {
-  yaw: -75,
+  yaw: -95,
+  pitch: 34,
   steps: [
     {
       body: { ...SUPINE, ...HANDS_BY_HIPS, lLeg: { upper: [180, 0], lower: [90, 0] }, rLeg: { upper: [180, 0], lower: [90, 0] } },
@@ -322,7 +323,6 @@ export const reverseCrunch: FigureSpec = {
         lLeg: { upper: [196, 0], lower: [112, 0] },
         rLeg: { upper: [196, 0], lower: [112, 0] },
       },
-      active: ['pelvis', 'chest', 'lHip', 'rHip'],
       caption: 'Enrole o quadril e leve os joelhos em direção ao peito, tirando o quadril do chão.',
       moveMs: 1000,
       holdMs: 400,
@@ -333,17 +333,16 @@ export const reverseCrunch: FigureSpec = {
 // ───────────── elevação de pernas ─────────────
 export const legRaise: FigureSpec = {
   yaw: -75,
+  pitch: 28,
   steps: [
     {
       body: { ...SUPINE, ...HANDS_BY_HIPS, lLeg: straight([97, 2]), rLeg: straight([97, -2]) },
-      active: ['pelvis', 'lHip', 'rHip'],
       caption: 'Barriga para cima, pernas estendidas e quase encostando no chão.',
       moveMs: 1300,
       holdMs: 300,
     },
     {
       body: { ...SUPINE, ...HANDS_BY_HIPS, lLeg: straight([176, 2]), rLeg: straight([176, -2]) },
-      active: ['pelvis', 'lHip', 'rHip'],
       caption: 'Eleve as pernas estendidas até a vertical, com a lombar colada no chão.',
       moveMs: 1100,
       holdMs: 300,
@@ -363,7 +362,6 @@ export const sitUp: FigureSpec = {
     },
     {
       body: { pelvis: PELVIS_LYING, trunk: [200, 0], spine: 15, ...KNEES_UP, lArm: straight([95, 0]), rArm: straight([95, 0]) },
-      active: CORE,
       caption: 'Suba o tronco até quase sentar, levando as mãos à frente.',
       moveMs: 1200,
       holdMs: 400,
@@ -372,10 +370,17 @@ export const sitUp: FigureSpec = {
 };
 
 // ───────────── toque nos calcanhares ─────────────
-const HEEL_BASE: BodySpec = { pelvis: PELVIS_LYING, trunk: [250, 0], spine: 20, ...KNEES_UP };
+/** Calcanhares perto do quadril, para a mão chegar neles. */
+const HEEL_LEGS = { lLeg: reach(floor(0.3, 0.15), [180, 0]), rLeg: reach(floor(0.3, -0.15), [180, 0]) };
 const HEEL_RIGHT: StepSpec = {
-  body: { ...HEEL_BASE, roll: -8, rArm: reach([0.3, 0.08, -0.24], [180, 0]), lArm: reach([0, 0.18, 0.28], [180, 0]) },
-  active: CORE,
+  body: {
+    pelvis: PELVIS_LYING,
+    trunk: [238, 14],
+    spine: 25,
+    ...HEEL_LEGS,
+    rArm: reach([0.2, 0.1, -0.25], [90, -100]),
+    lArm: reach([0, 0.16, 0.32], [90, 100]),
+  },
   caption: 'Incline o tronco e toque o calcanhar direito.',
   moveMs: 700,
   holdMs: 250,
@@ -391,7 +396,6 @@ export const heelTaps: FigureSpec = {
 // ───────────── tesoura ─────────────
 const SCISSOR: StepSpec = {
   body: { ...SUPINE, ...HANDS_BY_HIPS, lLeg: straight([102, 2]), rLeg: straight([130, -2]) },
-  active: ['pelvis', 'lHip', 'rHip'],
   caption: 'Lombar colada no chão: uma perna sobe enquanto a outra desce.',
   moveMs: 600,
   holdMs: 100,
@@ -399,6 +403,7 @@ const SCISSOR: StepSpec = {
 
 export const scissors: FigureSpec = {
   yaw: -75,
+  pitch: 28,
   steps: [SCISSOR, mirrorStep(SCISSOR, 'Troque as pernas sem encostar no chão.')],
   main: 0,
 };
@@ -416,7 +421,6 @@ export const vUp: FigureSpec = {
     },
     {
       body: { pelvis: PELVIS_LYING, trunk: [225, 0], spine: 10, lArm: straight([105, 0]), rArm: straight([105, 0]), lLeg: straight([140, 0]), rLeg: straight([140, 0]) },
-      active: [...CORE, 'lHip', 'rHip'],
       caption: 'Suba tronco e pernas juntos, levando as mãos em direção aos pés.',
       moveMs: 1100,
       holdMs: 500,
@@ -425,23 +429,20 @@ export const vUp: FigureSpec = {
 };
 
 // ───────────── abdominal bicicleta ─────────────
-const HANDS_BEHIND_HEAD = {
-  lArm: reach([-0.62, 0.38, 0.09], [120, 90]),
-  rArm: reach([-0.62, 0.38, -0.09], [120, -90]),
-};
-const TUCK: LimbFK = { upper: [190, 0], lower: [100, 0] };
+const TUCK: LimbFK = { upper: [204, 0], lower: [100, 0] };
 const EXTEND: Dir = [100, 0];
 const BIKE_RIGHT: StepSpec = {
   body: {
     pelvis: PELVIS_LYING,
-    trunk: [245, 0],
-    spine: 20,
-    twist: 35,
-    ...HANDS_BEHIND_HEAD,
+    trunk: [234, 0],
+    spine: 40,
+    twist: 40,
+    // Mãos ao lado da cabeça; o cotovelo direito vai ao joelho, o esquerdo abre.
+    rArm: { on: [0.05, 0.13, -0.14], bend: [95, -30] },
+    lArm: { on: [0.02, 0.13, 0.15], bend: [70, 100] },
     lLeg: TUCK,
     rLeg: straight([EXTEND[0], -3]),
   },
-  active: [...CORE, 'lHip', 'lKnee', 'rShoulder'],
   caption: 'Gire o tronco levando o cotovelo direito ao joelho esquerdo e estenda a perna direita.',
   moveMs: 900,
   holdMs: 250,

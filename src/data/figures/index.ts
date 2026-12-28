@@ -1,4 +1,5 @@
 // Catálogo de figuras 3D, uma por exercício (chave = id do exercício).
+import { EXERCISE_MAP } from '../exercises';
 import { makeFigure, type Figure, type FigureSpec } from '../../lib/body';
 import * as push from './push';
 import * as legs from './legs';
@@ -91,7 +92,7 @@ export function figureFor(id: string): Figure {
   if (!fig) {
     const spec = SPECS[id];
     if (!spec) throw new Error(`Exercício sem figura: ${id}`);
-    fig = makeFigure(spec);
+    fig = { ...makeFigure(spec), muscles: EXERCISE_MAP[id].muscles };
     cache.set(id, fig);
   }
   return fig;

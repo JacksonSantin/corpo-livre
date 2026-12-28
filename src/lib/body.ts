@@ -181,7 +181,15 @@ export interface LimbKeep {
   keep: true;
   bend: Dir;
 }
-export type LimbSpec = LimbFK | LimbIK | LimbKeep;
+/**
+ * Mão apoiada no próprio corpo ou à frente dele: [frente, cima, esquerda] em metros a partir do pescoço,
+ * nos eixos do peito. Acompanha a inclinação e o giro do tronco.
+ */
+export interface LimbOn {
+  on: V3;
+  bend: Dir;
+}
+export type LimbSpec = LimbFK | LimbIK | LimbKeep | LimbOn;
 
 export interface BodySpec {
   /** Direção pelve → pescoço. Padrão [180, 0] (em pé). */
@@ -237,6 +245,9 @@ function trunkFrame(trunk: Dir, roll: number): Frame {
 function isIK(l: LimbSpec): l is LimbIK {
   return 'to' in l;
 }
+function isOn(l: LimbSpec): l is LimbOn {
+  return 'on' in l;
+}
 function isKeep(l: LimbSpec): l is LimbKeep {
   return 'keep' in l;
 }
@@ -263,6 +274,8 @@ function buildPose(spec: BodySpec, pelvis: V3, prev: Pose | undefined): Pose {
     rHip: sub(pelvis, scale(left, SEG.hipHalf)),
   } as Pose;
 
+  const chestFwd = cross(seg2, shoulderAxis);
+  const onChest = ([f, u, l]: V3): V3 => add(add(neck, scale(chestFwd, f)), add(scale(seg2, u), scale(shoulderAxis, l)));
   const limbs: [LimbName, LimbSpec][] = [
     ['lArm', spec.lArm ?? DEFAULT_ARM],
     ['rArm', spec.rArm ?? DEFAULT_ARM],
@@ -272,8 +285,8 @@ function buildPose(spec: BodySpec, pelvis: V3, prev: Pose | undefined): Pose {
   for (const [name, limb] of limbs) {
     const def = LIMBS[name];
     const root = pose[def.root];
-    if (isIK(limb) || isKeep(limb)) {
-      let target: V3 = isIK(limb) ? limb.to : prev ? prev[def.end] : add(root, [0, -(def.l1 + def.l2), 0]);
+    if (isIK(limb) || isKeep(limb) || isOn(limb)) {
+      let target: V3 = isIK(limb) ? limb.to : isOn(limb) ? onChest(limb.on) : prev ? prev[def.end] : add(root, [0, -(def.l1 + def.l2), 0]);
       if (target[1] < FLOOR) target = [target[0], FLOOR, target[2]];
       const { mid, end } = solveTwoBone(root, target, def.l1, def.l2, dirVec(limb.bend));
       pose[def.mid] = mid;
@@ -341,6 +354,7 @@ function mirrorLimb(l: LimbSpec | undefined): LimbSpec | undefined {
   if (!l) return undefined;
   if (isIK(l)) return { to: mirrorV(l.to), bend: mirrorDir(l.bend) };
   if (isKeep(l)) return { keep: true, bend: mirrorDir(l.bend) };
+  if (isOn(l)) return { on: mirrorV(l.on), bend: mirrorDir(l.bend) };
   return { upper: mirrorDir(l.upper), lower: mirrorDir(l.lower) };
 }
 
@@ -397,6 +411,15 @@ function pinLimb(out: Pose, def: LimbDef, target: V3, ref: V3) {
   out[def.end] = end;
 }
 
+/** Eixos do peito: frente, cima e esquerda. */
+function chestAxes(p: Pose): [V3, V3, V3] {
+  const up = normalize(sub(p.neck, p.chest));
+  const side = sub(p.lShoulder, p.rShoulder);
+  const left = normalize(sub(side, scale(up, dot(side, up))));
+  return [cross(up, left), up, left];
+}
+const toAxes = ([x, y, z]: [V3, V3, V3], v: V3): V3 => [dot(v, x), dot(v, y), dot(v, z)];
+
 /**
  * Interpola duas poses: a pelve faz lerp e cada osso faz slerp da direção, preservando o
  * comprimento. Mãos/pés parados ficam fixos (cotovelo/joelho por IK) e nenhuma junta
@@ -409,9 +432,21 @@ export function blend(a: Pose, b: Pose, k: number): Pose {
   // Corpo que rola para o outro lado (prancha lateral): quadril e ombros giram em torno do tronco,
   // um lado pela frente e o outro por trás, em vez de se cruzarem.
   const front = cross(normalize(sub(a.chest, a.pelvis)), normalize(sub(a.lHip, a.rHip)));
+  const chestA = chestAxes(a);
+  const chestB = chestAxes(b);
+  let chest: [V3, V3, V3] | undefined; // os ombros vêm antes dos braços em BONES
   for (const bone of BONES) {
     const da = normalize(sub(a[bone.to], a[bone.from]));
     const db = normalize(sub(b[bone.to], b[bone.from]));
+    if (/Elbow|Hand/.test(bone.to)) {
+      // O braço vai junto com o peito: o giro é contado a partir dele, senão atravessa o corpo que rola.
+      // Giro grande passa pela frente, nunca por trás das costas.
+      const local = slerpDir(toAxes(chestA, da), toAxes(chestB, db), k, [1, 0, 0]);
+      const [x, y, z] = (chest ??= chestAxes(out));
+      const dir = add(add(scale(x, local[0]), scale(y, local[1])), scale(z, local[2]));
+      out[bone.to] = add(out[bone.from], scale(dir, bone.length));
+      continue;
+    }
     let via: V3 | undefined;
     if (bone.to === 'lHip' || bone.to === 'lShoulder') via = front;
     else if (bone.to === 'rHip' || bone.to === 'rShoulder') via = scale(front, -1);
@@ -435,13 +470,17 @@ export function blend(a: Pose, b: Pose, k: number): Pose {
   }
   // Passo: mão/pé que sai do chão e volta ao chão em outro ponto faz um arco em vez de deslizar.
   const onFloor = (p: V3) => p[1] < FLOOR + 0.01;
+  const steps = (def: LimbDef) => onFloor(a[def.end]) && onFloor(b[def.end]) && distance(a[def.end], b[def.end]) >= PIN_EPS;
+  // As duas mãos mudam de lugar: caminham, uma sai antes da outra (os pés podem saltar juntos).
+  const walking = steps(LIMBS.lArm) && steps(LIMBS.rArm);
   for (const def of Object.values(LIMBS)) {
     const from = a[def.end];
     const to = b[def.end];
-    const travel = distance(from, to);
-    if (travel >= PIN_EPS && onFloor(from) && onFloor(to)) {
-      const lift = Math.sin(Math.PI * k) * Math.min(0.1, travel * 0.35);
-      const target = lerp(from, to, k);
+    if (steps(def)) {
+      const hand = walking && (def === LIMBS.lArm || def === LIMBS.rArm);
+      const t = hand ? ease((k - (def === LIMBS.lArm ? 0 : 0.2)) / 0.8) : k;
+      const lift = Math.sin(Math.PI * t) * Math.min(hand ? 0.06 : 0.1, distance(from, to) * 0.35);
+      const target = lerp(from, to, t);
       pinLimb(out, def, [target[0], FLOOR + lift, target[2]], refs.get(def)!);
     }
   }
@@ -481,9 +520,7 @@ export interface FigureStep {
   pose: Pose;
   moveMs: number;
   holdMs: number;
-  /** Juntas em destaque (ossos com as duas pontas ativas também ficam em destaque). */
-  active?: Joint[];
-  /** Juntas que seguram um peso. */
+  /** Mãos que seguram um peso; com as duas, é uma carga só entre elas. */
   holds?: Joint[];
   straps?: Strap[];
   caption: string;
@@ -505,6 +542,8 @@ export interface Figure {
   distance: number;
   /** Passo mostrado parado com prefers-reduced-motion e nas capas. */
   main: number;
+  /** Músculos trabalhados (nomes de `Exercise.muscles`), o principal primeiro. */
+  muscles?: readonly string[];
 }
 
 export interface StepSpec extends Omit<FigureStep, 'pose' | 'moveMs' | 'holdMs'> {

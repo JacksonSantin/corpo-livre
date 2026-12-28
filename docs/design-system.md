@@ -56,9 +56,9 @@ Os nomes antigos (`--card`, `--blue`, `--orange`, `--pink`…) continuam funcion
 
 ## Boneco 3D
 
-O corpo é um modelo humano (`src/assets/human.glb`), com pele, cabelo e calção em cor por vértice, iguais nos dois temas. As cores do cenário e do destaque vêm das variáveis `--figure-*`, que o renderer relê quando o tema muda. Os músculos trabalhados são tingidos com `--accent`.
+O corpo é um modelo humano (`src/assets/human.glb`), no estilo de ilustração anatômica: corpo cinza com os músculos desenhados (`human-shade.webp`), cabelo e calção escuros, iguais nos dois temas. As cores do cenário e do destaque vêm das variáveis `--figure-*`, que o renderer relê quando o tema muda. Os músculos trabalhados (`Exercise.muscles`) são tingidos com `--figure-active`: o primeiro da lista com força total, os outros mais claros. `human-muscles.png` diz a que grupo cada ponto da pele pertence.
 
-Para mudar o corpo ou as cores dele, edite `scripts/blender/build-human.py` e gere o arquivo de novo (o comando está no topo do script).
+Para mudar o corpo ou as cores dele, edite `scripts/blender/build-human.py` (e `muscles.py` para o desenho dos músculos) e gere os arquivos de novo (o comando está no topo do script).
 
 ## Regras de implementação
 

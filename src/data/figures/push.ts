@@ -1,11 +1,8 @@
 // Figuras: empurrar.
-import { FLOOR, SEG, type BodySpec, type FigureSpec, type Joint, type StepSpec } from '../../lib/body';
+import { FLOOR, SEG, type BodySpec, type FigureSpec, type StepSpec } from '../../lib/body';
 import { floor, mirrorStep, reach, straight } from './kit';
 
 const LEG = SEG.thigh + SEG.shin;
-const PUSH: Joint[] = ['neck', 'lShoulder', 'rShoulder', 'lElbow', 'rElbow'];
-const PUSH_CORE: Joint[] = [...PUSH, 'chest', 'pelvis'];
-const SHOULDERS: Joint[] = ['neck', 'lShoulder', 'rShoulder', 'lElbow', 'rElbow', 'lHand', 'rHand'];
 
 /**
  * Corpo em linha reta inclinado `theta` graus acima do chão, girando em torno de um apoio
@@ -55,7 +52,6 @@ export const wallPushup: FigureSpec = {
     },
     {
       body: { ...line(62, -0.3), ...legsLine(62, 6), ...wallHands([60, 130]) },
-      active: PUSH_CORE,
       caption: 'Desça o peito em direção à parede, mantendo a linha da cabeça aos calcanhares.',
       moveMs: 1100,
       holdMs: 300,
@@ -81,7 +77,6 @@ export const inclinePushup: FigureSpec = {
     },
     {
       body: { ...line(29, -0.7), ...legsLine(29), ...boxHands([110, 140]) },
-      active: PUSH_CORE,
       caption: 'Desça o peito até a borda, cotovelos a cerca de 45° do tronco.',
       moveMs: 1100,
       holdMs: 300,
@@ -107,7 +102,6 @@ export const kneePushup: FigureSpec = {
     },
     {
       body: { ...line(11, KNEE_X, SEG.thigh), ...kneeLegs(11), ...handsFloor(0, 0.25) },
-      active: PUSH_CORE,
       caption: 'Desça o peito até quase encostar no chão, cotovelos a 45°.',
       moveMs: 1100,
       holdMs: 300,
@@ -121,7 +115,6 @@ export const pushup: FigureSpec = {
     { body: plank(23), caption: 'Prancha alta: mãos um pouco além dos ombros e corpo em linha reta.', moveMs: 900, holdMs: 300 },
     {
       body: plank(7),
-      active: PUSH_CORE,
       caption: 'Desça o peito até perto do chão, cotovelos a cerca de 45° do tronco.',
       moveMs: 1100,
       holdMs: 300,
@@ -133,14 +126,13 @@ export const pushup: FigureSpec = {
 export const diamondPushup: FigureSpec = {
   steps: [
     {
-      body: plank(23, 0.06, [110, 172]),
+      body: plank(23, 0.09, [110, 172]),
       caption: 'Mãos juntas sob o peito formando um diamante, corpo em prancha alta.',
       moveMs: 900,
       holdMs: 300,
     },
     {
-      body: plank(8, 0.06, [110, 172]),
-      active: PUSH_CORE,
+      body: plank(10.5, 0.09, [110, 172]),
       caption: 'Desça o peito em direção às mãos, cotovelos colados ao tronco.',
       moveMs: 1200,
       holdMs: 300,
@@ -172,7 +164,6 @@ const ARCHER_RIGHT: StepSpec = {
     lArm: reach(floor(0, ARCHER_HAND), [180, 0]),
     rArm: reach(floor(0, -ARCHER_HAND), [120, -150]),
   },
-  active: ['neck', 'rShoulder', 'rElbow', 'chest'],
   caption: 'Desça sobre o braço direito; o esquerdo fica quase estendido.',
   moveMs: 1200,
   holdMs: 300,
@@ -199,10 +190,9 @@ const flightHands = (): Pick<BodySpec, 'lArm' | 'rArm'> => ({
 export const explosivePushup: FigureSpec = {
   steps: [
     { body: plank(23), caption: 'Comece na prancha alta, corpo alinhado e core firme.', moveMs: 700, holdMs: 250 },
-    { body: plank(7), active: PUSH_CORE, caption: 'Desça de forma controlada até o peito perto do chão.', moveMs: 1000, holdMs: 150 },
+    { body: plank(7), caption: 'Desça de forma controlada até o peito perto do chão.', moveMs: 1000, holdMs: 150 },
     {
       body: { ...line(30, -1.3), ...legsLine(30), ...flightHands() },
-      active: PUSH,
       caption: 'Empurre com força explosiva e tire as mãos do chão.',
       moveMs: 280,
       holdMs: 120,
@@ -226,14 +216,13 @@ export const pikePushup: FigureSpec = {
   yaw: -75,
   steps: [
     {
-      body: { pelvis: [-0.78, 0.83, 0], trunk: [45, 0], ...pikeLegs(), ...handsFloor(0, 0.24, [100, 180]) },
+      body: { pelvis: [-0.68, 0.922, 0], trunk: [38, 0], ...pikeLegs(), ...handsFloor(0, 0.24, [100, 180]) },
       caption: 'Quadril alto em V invertido, pernas estendidas e olhar entre as mãos.',
       moveMs: 900,
       holdMs: 300,
     },
     {
-      body: { pelvis: [-0.3, 0.74, 0], trunk: [45, 0], ...pikeLegs(), ...handsFloor(0, 0.24, [150, 175]) },
-      active: SHOULDERS,
+      body: { pelvis: [-0.48, 0.87, 0], trunk: [40, 0], ...pikeLegs(), ...handsFloor(0, 0.24, [150, 175]) },
       caption: 'Flexione os cotovelos e leve o topo da cabeça em direção ao chão.',
       moveMs: 1200,
       holdMs: 300,
@@ -246,15 +235,13 @@ export const pikeHold: FigureSpec = {
   yaw: -75,
   steps: [
     {
-      body: { pelvis: [-0.78, 0.83, 0], trunk: [45, 0], ...pikeLegs(), ...handsFloor(0, 0.24, [100, 180]) },
-      active: SHOULDERS,
+      body: { pelvis: [-0.68, 0.922, 0], trunk: [38, 0], ...pikeLegs(), ...handsFloor(0, 0.24, [100, 180]) },
       caption: 'Quadril alto em V invertido, pernas e braços estendidos, mãos firmes no chão.',
       moveMs: 900,
       holdMs: 900,
     },
     {
-      body: { pelvis: [-0.74, 0.84, 0], trunk: [45, 0], ...pikeLegs(), ...handsFloor(0, 0.24, [100, 180]) },
-      active: [...SHOULDERS, 'chest'],
+      body: { pelvis: [-0.65, 0.92, 0], trunk: [38, 0], ...pikeLegs(), ...handsFloor(0, 0.24, [100, 180]) },
       caption: 'Empurre o chão afastando as orelhas dos ombros; respire e mantenha.',
       moveMs: 700,
       holdMs: 2200,
@@ -275,14 +262,13 @@ export const elevatedPikePushup: FigureSpec = {
   props: [{ center: [ELEV_X, ELEV_TOP / 2, 0], size: [0.5, ELEV_TOP, 0.7] }],
   steps: [
     {
-      body: { pelvis: [-0.52, 1.18, 0], trunk: [32, 0], ...elevLegs(), ...handsFloor(0.05, 0.24, [100, 180]) },
+      body: { pelvis: [-0.345, 1.07, 0], trunk: [21, 0], ...elevLegs(), ...handsFloor(0.05, 0.24, [100, 180]) },
       caption: 'Pés em um degrau firme, quadril bem alto e olhar entre as mãos.',
       moveMs: 900,
       holdMs: 300,
     },
     {
-      body: { pelvis: [-0.3, 1.1, 0], trunk: [32, 0], ...elevLegs(), ...handsFloor(0.05, 0.24, [150, 175]) },
-      active: SHOULDERS,
+      body: { pelvis: [-0.25, 0.98, 0], trunk: [27, 0], ...elevLegs(), ...handsFloor(0.05, 0.24, [150, 175]) },
       caption: 'Flexione os cotovelos e leve o topo da cabeça em direção ao chão.',
       moveMs: 1200,
       holdMs: 300,

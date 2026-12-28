@@ -10,9 +10,20 @@ export const LYING_Y = 0.11;
 export const ARM_DOWN_L: LimbFK = { upper: [6, 80], lower: [8, 40] };
 export const ARM_DOWN_R: LimbFK = { upper: [6, -80], lower: [8, -40] };
 
-/** Mãos na cintura (tronco em pé). */
-export const HANDS_HIPS_L: LimbFK = { upper: [25, 150], lower: [33, -43] };
-export const HANDS_HIPS_R: LimbFK = { upper: [25, -150], lower: [33, 43] };
+/** As duas mãos num ponto simétrico do corpo: ver `LimbOn`. `bend` é o lado do cotovelo esquerdo. */
+export const handsOn = ([fwd, up, side]: V3, [pitch, azimuth]: [number, number]): { lArm: LimbSpec; rArm: LimbSpec } => ({
+  lArm: { on: [fwd, up, side], bend: [pitch, azimuth] },
+  rArm: { on: [fwd, up, -side], bend: [pitch, -azimuth] },
+});
+
+/** Mãos na cintura, cotovelos para fora. */
+export const { lArm: HANDS_HIPS_L, rArm: HANDS_HIPS_R } = handsOn([0.02, -0.37, 0.18], [90, 125]);
+
+/** Mãos ao lado da cabeça, cotovelos abertos. */
+export const HANDS_HEAD = handsOn([0.02, 0.13, 0.155], [90, 90]);
+
+/** Palmas juntas à frente do peito. */
+export const HANDS_TOGETHER = handsOn([0.27, -0.12, 0.04], [35, 90]);
 
 /** Braços estendidos à frente, na altura dos ombros. */
 export const ARM_FRONT_L: LimbFK = { upper: [90, 4], lower: [90, 0] };
@@ -43,12 +54,11 @@ export const reach = (to: V3, bend: [number, number]): LimbSpec => ({ to, bend }
 /** Mantém a ponta onde estava. */
 export const keep = (bend: [number, number]): LimbSpec => ({ keep: true, bend });
 
-/** Espelha um passo inteiro: corpo, juntas em destaque, pesos e elásticos. */
+/** Espelha um passo inteiro: corpo, pesos e elásticos. */
 export function mirrorStep(step: StepSpec, caption = step.caption): StepSpec {
   return {
     ...step,
     body: mirror(step.body),
-    active: step.active?.map(mirrorJoint),
     holds: step.holds?.map(mirrorJoint),
     straps: step.straps?.map((st) => ({
       from: mirrorJoint(st.from),

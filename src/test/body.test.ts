@@ -121,24 +121,22 @@ describe('figuras dos exercícios', () => {
     for (const id of FIGURE_IDS) expect(ids.has(id), id).toBe(true);
   });
 
-  it('ossos com comprimento constante e nenhuma junta abaixo do chão em vários instantes de poseAt', () => {
-    for (const id of FIGURE_IDS) {
-      const fig = figureFor(id);
-      expect(fig.steps.length, id).toBeGreaterThanOrEqual(1);
-      for (const s of fig.steps) {
-        expect(s.caption.length, id).toBeGreaterThan(8);
-        expect(s.moveMs, id).toBeGreaterThan(0);
-      }
-      const total = cycleMs(fig.steps);
-      const samples = 97;
-      for (let i = 0; i <= samples; i += 1) {
-        const ms = (total * i) / samples;
-        const { pose, step } = poseAt(fig.steps, ms);
-        expect(step, id).toBeGreaterThanOrEqual(0);
-        expect(step, id).toBeLessThan(fig.steps.length);
-        expectBones(pose, `${id} @${ms.toFixed(0)}ms`);
-        expectAboveFloor(pose, `${id} @${ms.toFixed(0)}ms`);
-      }
+  it.each(FIGURE_IDS)('%s: ossos com comprimento constante e nenhuma junta abaixo do chão em vários instantes de poseAt', (id) => {
+    const fig = figureFor(id);
+    expect(fig.steps.length, id).toBeGreaterThanOrEqual(1);
+    for (const s of fig.steps) {
+      expect(s.caption.length, id).toBeGreaterThan(8);
+      expect(s.moveMs, id).toBeGreaterThan(0);
+    }
+    const total = cycleMs(fig.steps);
+    const samples = 97;
+    for (let i = 0; i <= samples; i += 1) {
+      const ms = (total * i) / samples;
+      const { pose, step } = poseAt(fig.steps, ms);
+      expect(step, id).toBeGreaterThanOrEqual(0);
+      expect(step, id).toBeLessThan(fig.steps.length);
+      expectBones(pose, `${id} @${ms.toFixed(0)}ms`);
+      expectAboveFloor(pose, `${id} @${ms.toFixed(0)}ms`);
     }
   });
 

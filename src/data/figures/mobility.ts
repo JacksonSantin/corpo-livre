@@ -1,5 +1,5 @@
 // Figuras: mobilidade.
-import type { BodySpec, Dir, FigureSpec, Joint, StepSpec, V3 } from '../../lib/body';
+import type { BodySpec, Dir, FigureSpec, StepSpec, V3 } from '../../lib/body';
 import {
   HANDS_HIPS_L,
   HANDS_HIPS_R,
@@ -20,7 +20,6 @@ function toDir([x, y, z]: V3): Dir {
 }
 
 // ───────────── Círculos de braços ─────────────
-const SHOULDERS: Joint[] = ['lShoulder', 'rShoulder', 'lElbow', 'rElbow'];
 const CONE = (28 * Math.PI) / 180;
 
 /** Braço esquerdo num ponto do círculo: θ = 0 em cima, 90° na frente, 180° embaixo. */
@@ -34,7 +33,6 @@ function circleStep(theta: number, caption: string): StepSpec {
   const [p, a] = armOnCircle(theta);
   return {
     body: { ...STAND, lArm: straight([p, a]), rArm: straight([p, -a]) },
-    active: SHOULDERS,
     caption,
     moveMs: 380,
     holdMs: 0,
@@ -79,7 +77,6 @@ const QUAD: BodySpec = {
   ...QUAD_HANDS,
   ...QUAD_LEGS,
 };
-const SPINE: Joint[] = ['pelvis', 'chest', 'neck', 'head'];
 
 export const catCow: FigureSpec = {
   yaw: -80,
@@ -94,14 +91,12 @@ export const catCow: FigureSpec = {
     },
     {
       body: { ...QUAD, spine: -32, head: [122, 0] },
-      active: SPINE,
       caption: 'Inspire: deixe a barriga descer e olhe levemente para cima (vaca).',
       moveMs: 1600,
       holdMs: 700,
     },
     {
       body: { ...QUAD, spine: 38, head: [35, 0] },
-      active: SPINE,
       caption: 'Expire: arredonde as costas e olhe para o umbigo (gato).',
       moveMs: 1800,
       holdMs: 700,
@@ -114,7 +109,6 @@ const HIP_FEET = {
   lLeg: reach(floor(0, 0.2), [90, 10]),
   rLeg: reach(floor(0, -0.2), [90, -10]),
 };
-const HIPS: Joint[] = ['pelvis', 'lHip', 'rHip'];
 
 /** Quadril deslocado na direção `az` (0 = frente, -90 = direita); o tronco compensa. */
 function hipStep(az: number, caption: string): StepSpec {
@@ -129,7 +123,6 @@ function hipStep(az: number, caption: string): StepSpec {
       rArm: HANDS_HIPS_R,
       ...HIP_FEET,
     },
-    active: HIPS,
     caption,
     moveMs: 650,
     holdMs: 0,
@@ -175,7 +168,6 @@ const ANKLE_READY: StepSpec = {
 
 const ANKLE_KNEE: StepSpec = {
   body: { pelvis: [0.19, 0.76, 0], trunk: [168, 0], ...WALL_HANDS, ...ANKLE_FEET },
-  active: ['rKnee', 'rFoot'],
   caption: 'Leve o joelho da frente em direção à parede, sem tirar o calcanhar do chão.',
   moveMs: 1500,
   holdMs: 700,
@@ -205,14 +197,13 @@ const KNEEL_LEGS = {
 };
 const CHILD: BodySpec = {
   pelvis: KNEEL_PELVIS,
-  trunk: [78, 0],
-  spine: 25,
+  trunk: [84, 0],
+  spine: 22,
   head: [60, 0],
   lArm: reach(floor(1.0, 0.22), [180, 0]),
   rArm: reach(floor(1.0, -0.22), [180, 0]),
   ...KNEEL_LEGS,
 };
-const CHILD_ACTIVE: Joint[] = ['pelvis', 'chest', 'neck', 'lShoulder', 'rShoulder'];
 
 export const childPose: FigureSpec = {
   yaw: -75,
@@ -232,21 +223,18 @@ export const childPose: FigureSpec = {
     },
     {
       body: CHILD,
-      active: CHILD_ACTIVE,
       caption: 'Incline o tronco à frente e estenda os braços no chão.',
       moveMs: 1800,
       holdMs: 1200,
     },
     {
       body: { ...CHILD, spine: 33 },
-      active: CHILD_ACTIVE,
       caption: 'Relaxe a testa em direção ao chão e respire fundo.',
       moveMs: 1600,
       holdMs: 1200,
     },
     {
       body: CHILD,
-      active: CHILD_ACTIVE,
       caption: 'Permaneça na posição, soltando o ar devagar.',
       moveMs: 1600,
       holdMs: 1200,
@@ -289,7 +277,6 @@ export const cobra: FigureSpec = {
         ...COBRA_HANDS([110, 25]),
         ...PRONE_LEGS,
       },
-      active: ['pelvis', 'chest', 'neck'],
       caption: 'Empurre o chão e eleve o peito, mantendo o quadril apoiado.',
       moveMs: 1800,
       holdMs: 1600,

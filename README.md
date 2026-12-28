@@ -32,7 +32,7 @@ O **Corpo Livre** monta um plano de calistenia sob medida para o seu objetivo, c
 - **Dias de treino escolhidos por você** — marque no calendário (2 a 6 dias) em quais dias da semana quer treinar, no onboarding ou depois em Perfil → *Dias de treino*. Com a mesma quantidade de dias o plano e o progresso são mantidos e só os treinos pendentes mudam de dia; mudando a quantidade, gera-se um novo plano (histórico preservado). A Home destaca os dias de treino da semana.
 - **Plano personalizado e determinístico** — 4 fases com periodização (Adaptação → Construção → Intensificação → Reta final/teste), deload a cada 4 semanas, volume e descanso ajustados ao objetivo, nível e avaliação, sempre com IDs únicos por sessão e progressões adequadas às limitações.
 - **63 exercícios** — 51 sem equipamento, 6 com mini band e 6 com mochila carregada de livros (só entram nos treinos com "Tenho elástico" ou "Mochila com peso" ligados no Perfil); os demais usam só chão, parede e, em poucos casos, um apoio doméstico firme (sofá, cama, cadeira). Cada exercício traz descrição, execução passo a passo, erros comuns, dicas, músculos trabalhados, variações mais fácil/mais difícil e contraindicações.
-- **Bonecos humanoides 3D animados** — uma figura própria para cada um dos 63 exercícios (lados esquerdo e direito nos unilaterais), descrita por ângulos (`BodySpec`): corpo humano com pele e ossos (`human.glb`, gerado no Blender a partir dos Human Base Meshes da Blender Foundation, CC0), mãos e pés que se apoiam no chão e nos objetos, esqueleto de 16 juntas com comprimentos fixos, IK analítico de dois ossos, pés/mãos plantados, interpolação por slerp de cada osso e legenda que acompanha cada passo do movimento. Músculos trabalhados em destaque, objetos de apoio (parede, sofá, cadeira), sombras e câmera enquadrada automaticamente; arraste para girar. Um único `WebGLRenderer` é compartilhado por todos os bonecos da página, o three.js é carregado sob demanda, a animação pausa fora da tela, `prefers-reduced-motion`/animações reduzidas mostram o passo principal parado e, sem WebGL, aparecem só os passos em texto.
+- **Bonecos humanoides 3D animados** — uma figura própria para cada um dos 63 exercícios (lados esquerdo e direito nos unilaterais), descrita por ângulos (`BodySpec`): corpo humano com pele e ossos (`human.glb`, gerado no Blender a partir dos Human Base Meshes da Blender Foundation, CC0), mãos e pés que se apoiam no chão e nos objetos, esqueleto de 16 juntas com comprimentos fixos, IK analítico de dois ossos, pés/mãos plantados, interpolação por slerp de cada osso e legenda que acompanha cada passo do movimento. Visual de ilustração anatômica, com os músculos trabalhados em vermelho, objetos de apoio (parede, sofá, cadeira), sombras e câmera enquadrada automaticamente; arraste para girar. Um único `WebGLRenderer` é compartilhado por todos os bonecos da página, o three.js é carregado sob demanda, a animação pausa fora da tela, `prefers-reduced-motion`/animações reduzidas mostram o passo principal parado e, sem WebGL, aparecem só os passos em texto.
 - **Atualização dentro do app (Android)** — na seção **Atualizações** do Perfil o app consulta a última release do GitHub, compara o build com o instalado e, com um toque, baixa o APK com progresso, confere a assinatura e abre o instalador do Android. A permissão de "instalar apps desconhecidos" é solicitada na hora e o download é retomado do cache. Na web (PWA) a atualização é automática pelo navegador.
 - **Player de treino em tela cheia** — cronômetro geral com pausa/retomada, progresso por exercício, navegação para o exercício anterior e para o próximo, séries por exercício, stepper de repetições, contagem automática e regressiva para exercícios por tempo (com pausa e conclusão antecipada registrando o tempo real), descanso com ±15 s e pular, pular exercício, bipes de áudio (Web Audio) e vibração/hápticos no Android.
 - **Registro e celebração** — resumo do treino com dificuldade, anotação, XP, calorias estimadas, confete e salvamento no histórico. Treino pode ser minimizado ("Sair e continuar depois") e retomado de onde parou.
@@ -71,15 +71,17 @@ src/
   lib/           plan.ts (gerador), stats.ts (XP/níveis/recordes), store.ts (Zustand),
                  native.ts, updater.ts (releases do GitHub + plugin), body.ts (esqueleto,
                  BodySpec, IK, blend/poseAt — sem three), human-rig.ts (ossos do corpo humano a
-                 partir das juntas), figure-renderer.ts (three.js), labels.ts
-  assets/        human.glb (corpo dos bonecos)
+                 partir das juntas), figure-renderer.ts (three.js), muscles.ts
+                 (músculos em destaque), labels.ts
+  assets/        human.glb (corpo dos bonecos), human-shade.webp e human-muscles.png (desenho e
+                 mapa dos músculos)
   styles/        base.css (design system), home.css, plan.css, library.css,
                  progress.css, profile.css, player.css, onboarding.css
   test/          body e human-rig (cinemática + todas as figuras), data, plan, stats, store e updater (Vitest)
 scripts/
   e2e.mjs               smoke E2E completo no Chrome
   generate-assets.mjs   ícones/splash PWA + Android
-  blender/build-human.py  gera src/assets/human.glb no Blender
+  blender/build-human.py  gera src/assets/human.glb e as texturas no Blender (músculos em muscles.py)
 android/          projeto Android gerado pelo Capacitor
   app/src/main/java/com/corpolivre/app/
     AppUpdaterPlugin.java   download + assinatura + instalação do APK

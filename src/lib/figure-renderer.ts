@@ -13,7 +13,8 @@ import {
   type Pose,
   type V3,
 } from './body';
-import { boneHighlight, boneMatrices, createRig, restMatrices, rigScene, type Rig, type RigPoints, type RigScene } from './human-rig';
+import { boneMatrices, createRig, restMatrices, rigScene, type Rig, type RigPoints, type RigScene } from './human-rig';
+import { muscleHighlight } from './muscles';
 
 type Three = typeof THREE_NS;
 
@@ -32,6 +33,10 @@ interface Human {
   /** Osso de cada índice usado pela malha; -1 para os que só guardam pontos de referência. */
   order: number[];
   inverses: THREE_NS.Matrix4[];
+  /** Desenho dos músculos: sombra e fibras. */
+  shade: THREE_NS.Texture;
+  /** Índice do grupo muscular em cada ponto (MUSCLE_GROUPS). */
+  groups: THREE_NS.Texture;
 }
 
 interface Shared {
@@ -67,7 +72,7 @@ function readPalette(): Palette {
   const css = getComputedStyle(document.documentElement);
   const v = (name: string, fallback: string) => css.getPropertyValue(name).trim() || fallback;
   return {
-    active: v('--figure-active', '#ff6b3d'),
+    active: v('--figure-active', '#d8301f'),
     iron: v('--figure-iron', '#2a2f33'),
     strap: v('--figure-strap', '#ffbe4d'),
     prop: v('--figure-prop', '#c9ccc4'),
@@ -87,7 +92,15 @@ function applyPalette(s: Shared) {
 
 async function loadHuman(THREE: Three): Promise<Human> {
   const { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js');
-  const gltf = await new GLTFLoader().loadAsync(new URL('../assets/human.glb', import.meta.url).href);
+  const textures = new THREE.TextureLoader();
+  const [gltf, shade, groups] = await Promise.all([
+    new GLTFLoader().loadAsync(new URL('../assets/human.glb', import.meta.url).href),
+    textures.loadAsync(new URL('../assets/human-shade.webp', import.meta.url).href),
+    textures.loadAsync(new URL('../assets/human-muscles.png', import.meta.url).href),
+  ]);
+  shade.flipY = groups.flipY = false; // convenção do glTF
+  groups.generateMipmaps = false;
+  groups.minFilter = groups.magFilter = THREE.NearestFilter;
   gltf.scene.updateMatrixWorld(true);
   let mesh: THREE_NS.SkinnedMesh | undefined;
   gltf.scene.traverse((o) => {
@@ -100,27 +113,46 @@ async function loadHuman(THREE: Three): Promise<Human> {
   const matrices = restMatrices(rig);
   const order = mesh.skeleton.bones.map((b) => (rig.names as string[]).indexOf(b.name));
   const inverses = order.map((i) => (i < 0 ? new THREE.Matrix4() : new THREE.Matrix4().fromArray(matrices[i]).invert()));
-  return { geometry: mesh.geometry, rig, order, inverses };
+  return { geometry: mesh.geometry, rig, order, inverses, shade, groups };
 }
 
-/** Pele do boneco: cor por vértice do modelo, com os ossos ativos do passo puxados para o destaque. */
-function humanMaterial(s: Shared, active: { value: Float32Array }) {
-  const mat = new s.THREE.MeshStandardMaterial({ roughness: 0.62, vertexColors: true });
+/**
+ * Pele do boneco: desenho de músculos em cinza (`shade`), com os grupos trabalhados em vermelho. O alfa da
+ * cor do vértice diz o que é pele (1), calção (0,5: recebe o vermelho, não o desenho) ou cabelo e olhos (0).
+ */
+function humanMaterial(s: Shared, active: Float32Array) {
+  const mat = new s.THREE.MeshStandardMaterial({ roughness: 0.85, vertexColors: true, map: s.human.shade });
   mat.onBeforeCompile = (shader) => {
-    shader.uniforms.uActive = active;
+    shader.uniforms.uActive = { value: active };
     shader.uniforms.uActiveColor = { value: s.activeColor };
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', `#include <common>\nuniform float uActive[${active.value.length}];\nvarying float vActive;`)
-      .replace(
-        '#include <begin_vertex>',
-        `#include <begin_vertex>
-        vActive = dot(skinWeight, vec4(uActive[int(skinIndex.x)], uActive[int(skinIndex.y)], uActive[int(skinIndex.z)], uActive[int(skinIndex.w)]));`,
-      );
+    shader.uniforms.uGroups = { value: s.human.groups };
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec3 uActiveColor;\nvarying float vActive;')
+      .replace(
+        '#include <common>',
+        `#include <common>
+        uniform vec3 uActiveColor;
+        uniform float uActive[${active.length}];
+        uniform sampler2D uGroups;
+        float activeAt(ivec2 p) { return uActive[int(texelFetch(uGroups, p, 0).r * 255.0 + 0.5)]; }`,
+      )
+      .replace('#include <map_fragment>', '')
       .replace(
         '#include <color_fragment>',
-        '#include <color_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, uActiveColor, 0.72 * smoothstep(0.1, 0.9, vActive));',
+        `// O índice do grupo não pode ser interpolado: interpola o destaque dos quatro vizinhos.
+        vec2 at = vMapUv * vec2(textureSize(uGroups, 0)) - 0.5;
+        ivec2 p = ivec2(floor(at));
+        vec2 f = fract(at);
+        float hot = mix(mix(activeAt(p), activeAt(p + ivec2(1, 0)), f.x), mix(activeAt(p + ivec2(0, 1)), activeAt(p + ivec2(1, 1)), f.x), f.y);
+        float skin = step(0.75, vColor.a);
+        float ink = mix(1.0, texture2D(map, vMapUv).r, skin);
+        vec3 base = mix(vColor.rgb, uActiveColor, hot * mix(0.38, 0.92, skin) * step(0.25, vColor.a));
+        diffuseColor.rgb = base * pow(ink, 1.6);`,
+      )
+      .replace(
+        '#include <normal_fragment_maps>',
+        `#include <normal_fragment_maps>
+        // Contorno escurecido, como num desenho a lápis.
+        diffuseColor.rgb *= mix(0.45, 1.0, smoothstep(0.0, 0.5, dot(normal, normalize(vViewPosition))));`,
       );
   };
   return mat;
@@ -228,8 +260,6 @@ interface View {
   camera: THREE_NS.PerspectiveCamera;
   body: THREE_NS.SkinnedMesh;
   rigScene: RigScene;
-  /** Destaque de cada osso (uniform do material). */
-  active: Float32Array;
   weights: THREE_NS.Mesh[];
   straps: THREE_NS.Mesh[];
   visible: boolean;
@@ -273,8 +303,7 @@ function buildScene(s: Shared, figure: Figure) {
     return m;
   };
   const { human } = s;
-  const active = new Float32Array(human.order.length);
-  const body = new THREE.SkinnedMesh(human.geometry, humanMaterial(s, { value: active }));
+  const body = new THREE.SkinnedMesh(human.geometry, humanMaterial(s, muscleHighlight(figure.muscles ?? [])));
   // Os ossos ficam fora da cena: updateMeshes escreve matrixWorld direto.
   body.bind(new THREE.Skeleton(human.order.map(() => new THREE.Bone()), human.inverses), new THREE.Matrix4());
   body.frustumCulled = false;
@@ -289,7 +318,7 @@ function buildScene(s: Shared, figure: Figure) {
     m.scale.set(box.size[0], box.size[1], box.size[2]);
   }
   const camera = new THREE.PerspectiveCamera(32, 1, 0.05, 40);
-  return { scene, body, active, camera };
+  return { scene, body, camera };
 }
 
 /** Onde um objeto prende no corpo: na palma (a `out` metros dela) para as mãos; na junta para o resto. */
@@ -309,7 +338,6 @@ function placeCylinder(m: THREE_NS.Mesh, tmpA: THREE_NS.Vector3, tmpB: THREE_NS.
 function updateMeshes(s: Shared, view: View, pose: Pose, stepIndex: number) {
   const { THREE } = s;
   const step = view.figure.steps[stepIndex];
-  const active = new Set<Joint>(step.active ?? []);
   const tmpA = new THREE.Vector3();
   const tmpB = new THREE.Vector3();
   const up = new THREE.Vector3(0, 1, 0);
@@ -317,25 +345,24 @@ function updateMeshes(s: Shared, view: View, pose: Pose, stepIndex: number) {
   const { rig, order } = s.human;
   const matrices = boneMatrices(rig, pose, view.rigScene);
   order.forEach((bone, i) => {
-    if (bone < 0) return;
-    view.body.skeleton.bones[i].matrixWorld.fromArray(matrices[bone]);
-    view.active[i] = boneHighlight(rig.names[bone], active);
+    if (bone >= 0) view.body.skeleton.bones[i].matrixWorld.fromArray(matrices[bone]);
   });
 
-  // Pesos: esferas de ferro logo abaixo das juntas em `holds`.
+  // Pesos: esfera junto da palma; segurada pelas duas mãos, uma só entre elas.
   const holds = step.holds ?? [];
-  while (view.weights.length < holds.length) {
+  const loads = Math.min(1, holds.length);
+  while (view.weights.length < loads) {
     const w = new THREE.Mesh(s.weightGeo, s.mats.iron);
     w.castShadow = true;
-    w.scale.setScalar(0.075);
     view.scene.add(w);
     view.weights.push(w);
   }
   view.weights.forEach((w, i) => {
-    w.visible = i < holds.length;
-    if (w.visible) {
-      gripPoint(s, matrices, pose, holds[i], 0.09, w.position);
-    }
+    w.visible = i < loads;
+    if (!w.visible) return;
+    gripPoint(s, matrices, pose, holds[0], 0.09, w.position);
+    if (holds[1]) w.position.add(gripPoint(s, matrices, pose, holds[1], 0.09, tmpA)).multiplyScalar(0.5);
+    w.scale.setScalar(0.1);
   });
 
   // Elásticos: cilindros finos coloridos.
@@ -454,7 +481,7 @@ export async function createFigureView(canvas: HTMLCanvasElement, figure: Figure
   const s = await getShared();
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas 2D indisponível');
-  const { scene, body, active, camera } = buildScene(s, figure);
+  const { scene, body, camera } = buildScene(s, figure);
   const view: View = {
     canvas,
     ctx,
@@ -463,8 +490,7 @@ export async function createFigureView(canvas: HTMLCanvasElement, figure: Figure
     scene,
     camera,
     body,
-    rigScene: rigScene(figure.steps.map((st) => st.pose), figure.props),
-    active,
+    rigScene: rigScene(figure.steps.map((st) => st.pose), figure.props, figure.steps.some((st) => st.holds?.length === 2)),
     weights: [],
     straps: [],
     visible: false,

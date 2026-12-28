@@ -1,27 +1,15 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { FIGURE_IDS, figureFor } from '../data/figures';
+import { EXERCISES } from '../data/exercises';
 import { STAND } from '../data/figures/kit';
 import { cycleMs, dot, poseAt, resolveBody, type V3 } from '../lib/body';
-import { boneHighlight, boneMatrices, createRig, handContact, humanPoints, restMatrices, rigScene, supportHeight, type RigPoints } from '../lib/human-rig';
+import { boneMatrices, handContact, humanPoints, restMatrices, rigScene, supportHeight } from '../lib/human-rig';
+import { overlapMeter, readHuman } from './body-overlap';
+import { MUSCLE_GROUPS, muscleHighlight } from '../lib/muscles';
 
-/** Posições de repouso dos ossos, lidas direto do .glb do app. */
-function readRest(): RigPoints {
-  const glb = readFileSync('src/assets/human.glb');
-  const json = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString());
-  const inverses = json.accessors[json.skins[0].inverseBindMatrices];
-  const view = json.bufferViews[inverses.bufferView];
-  const start = 28 + glb.readUInt32LE(12) + view.byteOffset + (inverses.byteOffset ?? 0);
-  const rest: Record<string, V3> = {};
-  json.skins[0].joints.forEach((node: number, i: number) => {
-    const m = Array.from({ length: 16 }, (_, k) => glb.readFloatLE(start + i * 64 + k * 4));
-    // Origem do osso = -Rᵀ·t da matriz inversa.
-    rest[json.nodes[node].name] = [0, 1, 2].map((c) => -(m[c * 4] * m[12] + m[c * 4 + 1] * m[13] + m[c * 4 + 2] * m[14])) as V3;
-  });
-  return rest as RigPoints;
-}
-
-const rig = createRig(readRest());
+const human = readHuman();
+const { rig } = human;
+const overlap = overlapMeter(human);
 const col = (m: number[], c: number): V3 => [m[c * 4], m[c * 4 + 1], m[c * 4 + 2]];
 
 describe('corpo humano', () => {
@@ -50,15 +38,16 @@ describe('corpo humano', () => {
     expect(handContact([1, 1, 0], [box]).weight).toBe(0);
   });
 
-  it('destaca só os ossos ativos', () => {
-    const active = new Set(['lHip', 'lKnee'] as const);
-    expect(boneHighlight('lHip', active)).toBe(1);
-    expect(boneHighlight('rHip', active)).toBe(0);
+  it('todo exercício tem músculos para destacar, o principal mais forte', () => {
+    for (const ex of EXERCISES) for (const name of ex.muscles) expect(Math.max(...muscleHighlight([name])), `${ex.id}: ${name}`).toBe(1);
+    const h = muscleHighlight(['Peitoral', 'Tríceps']);
+    expect(h[MUSCLE_GROUPS.indexOf('pectorals')]).toBeGreaterThan(h[MUSCLE_GROUPS.indexOf('triceps')]);
+    expect(h[MUSCLE_GROUPS.indexOf('quads')]).toBe(0);
   });
 
   it.each(FIGURE_IDS)('%s: movimento contínuo e acima do chão', (id) => {
     const fig = figureFor(id);
-    const scene = rigScene(fig.steps.map((s) => s.pose), fig.props);
+    const scene = rigScene(fig.steps.map((s) => s.pose), fig.props, fig.steps.some((s) => s.holds?.length === 2));
     const dt = 1000 / 60;
     let prev: number[][] | undefined;
     const low = { y: 0, at: '' };
@@ -84,5 +73,12 @@ describe('corpo humano', () => {
     expect(low.y, `abaixo do chão: ${low.at}`).toBeGreaterThan(-0.02);
     // Braço que estica rápido (burpee) chega a 65° por quadro; osso que vira de lado passa de 90°.
     expect(jump.deg, `giro brusco: ${jump.at}`).toBeLessThan(75);
+  });
+
+  it.each(FIGURE_IDS)('%s: uma parte do corpo não atravessa a outra', (id) => {
+    for (const [pair, { depth, ms }] of Object.entries(overlap(figureFor(id)))) {
+      // Mão apoiada na pele e barriga contra a coxa se comprimem; acima disto, atravessam.
+      expect(depth, `${pair} em ${ms} ms`).toBeLessThan(pair === 'coxa no peito' ? 0.095 : 0.06);
+    }
   });
 });

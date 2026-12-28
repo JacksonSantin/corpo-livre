@@ -5,7 +5,7 @@
 // Isso sai daqui: dobra do membro, frente do tronco e apoio no chão ou nos objetos de cena.
 //
 // Eixos do three.js (destro): x = frente, y = cima, z = direita do personagem.
-import { add, cross, dot, length, lerp, normalize, scale, sub, type Joint, type Pose, type PropBox, type V3 } from './body';
+import { add, cross, dot, length, lerp, normalize, scale, solveTwoBone, sub, type Joint, type Pose, type PropBox, type V3 } from './body';
 
 const SIDES = ['l', 'r'] as const;
 type Side = (typeof SIDES)[number];
@@ -226,6 +226,79 @@ export function supportHeight(p: V3, props: readonly PropBox[]): number {
   return y;
 }
 
+// ───────────────────────── o corpo como apoio ─────────────────────────
+interface Near {
+  /** Distância até a pele; negativa dentro do corpo. */
+  gap: number;
+  normal: V3;
+}
+type Surface = (p: V3) => Near;
+
+/** Cápsula de raio `ra` em `a` até `rb` em `b`, achatada `flat.by` vezes na direção `flat.dir`. */
+function capsule(a: V3, b: V3, ra: number, rb: number, flat?: { dir: V3; by: number }): Surface {
+  const ab = sub(b, a);
+  const size = dot(ab, ab);
+  return (p) => {
+    const t = clamp01(dot(sub(p, a), ab) / size);
+    const radius = ra + (rb - ra) * t;
+    const q = sub(p, lerp(a, b, t));
+    if (!flat) return { gap: length(q) - radius, normal: normalize(q) };
+    // Mede no espaço esticado, em que a cápsula é redonda, e traz a distância de volta.
+    const squash = (v: V3) => add(v, scale(flat.dir, dot(v, flat.dir) * (flat.by - 1)));
+    const round = squash(q);
+    const grad = squash(round);
+    return { gap: ((length(round) - radius) * length(round)) / Math.max(1e-6, length(grad)), normal: normalize(grad) };
+  };
+}
+
+/** Tronco, cabeça e pernas, em medidas da pele do modelo. */
+function bodySurfaces(j: Pose, low: Torso, high: Torso): Surface[] {
+  return [
+    capsule(j.pelvis, j.chest, 0.165, 0.15, { dir: low.fwd, by: 1.35 }),
+    capsule(j.chest, j.neck, 0.16, 0.13, { dir: high.fwd, by: 1.35 }),
+    capsule(j.head, add(j.head, scale(high.up, 0.06)), 0.09, 0.09),
+    ...SIDES.flatMap((s) => [capsule(j[`${s}Hip`], j[`${s}Knee`], 0.1, 0.06), capsule(j[`${s}Knee`], j[`${s}Foot`], 0.055, 0.04)]),
+  ];
+}
+
+/** Folga do centro do punho, do cotovelo e do meio do antebraço até a pele em que encostam. */
+const WRIST_R = 0.03;
+const ELBOW_R = 0.045;
+const FOREARM_R = 0.04;
+const FINGER_R = 0.02;
+
+/** Afasta mão e cotovelo do corpo e diz onde a palma encosta. `held`: quanto a mão está presa num apoio. */
+function clearBody(shoulder: V3, elbow: V3, hand: V3, body: Surface[], other: Surface[], held: number) {
+  let h = hand;
+  let toward: V3 = [0, 0, 0];
+  let weight = 0;
+  const feel = (near: Near, share: number) => {
+    h = add(h, scale(near.normal, Math.max(0, WRIST_R - near.gap) * share * (1 - held)));
+    const w = 1 - smooth(0.045, 0.13, near.gap);
+    toward = add(toward, scale(near.normal, w * w));
+    weight = Math.max(weight, w);
+  };
+  for (const s of body) feel(s(h), 1);
+  // Entre os dois braços, cada um cede metade.
+  for (const s of other) feel(s(hand), 0.5);
+  let e = add(elbow, scale(sub(h, hand), 0.5));
+  for (const s of body) {
+    const at = s(e);
+    e = add(e, scale(at.normal, Math.max(0, ELBOW_R - at.gap) * (1 - held)));
+    const half = s(lerp(e, h, 0.5));
+    e = add(e, scale(half.normal, 2 * Math.max(0, FOREARM_R - half.gap) * (1 - held)));
+  }
+  if (length(sub(e, elbow)) > 0) {
+    // O cotovelo muda de lado, mas braço e antebraço continuam do mesmo tamanho.
+    const l1 = length(sub(elbow, shoulder));
+    const l2 = length(sub(hand, elbow));
+    const solved = solveTwoBone(shoulder, h, l1, l2, sub(e, lerp(shoulder, h, 0.5)));
+    e = solved.mid;
+    h = solved.end;
+  }
+  return { elbow: e, hand: h, normal: weight > 0 ? normalize(toward) : UP, weight: weight * (1 - held) };
+}
+
 // ───────────────────────── pose ─────────────────────────
 const SHOULDER_DROP = 0.06;
 const ANKLE_UP = 0.033;
@@ -245,6 +318,8 @@ function above(d: V3, minY: number, hint: V3): V3 {
 export interface RigScene {
   props: readonly PropBox[];
   flatFoot: Record<Side, boolean>;
+  /** As duas mãos seguram uma carga entre elas. */
+  load: boolean;
 }
 
 const legAxes = (pose: Pose, s: Side) => {
@@ -260,7 +335,7 @@ const legAxes = (pose: Pose, s: Side) => {
  * De joelhos, deitado de bruços ou com o pé no banco de trás, o peito do pé encosta no apoio; na
  * prancha e no avanço o pé fica em ponta. Decidido por exercício, para não trocar no meio do movimento.
  */
-export function rigScene(poses: readonly Pose[], props: readonly PropBox[] = []): RigScene {
+export function rigScene(poses: readonly Pose[], props: readonly PropBox[] = [], load = false): RigScene {
   const flat = (s: Side) =>
     poses.some((pose) => {
       const foot = pose[`${s}Foot`];
@@ -268,11 +343,11 @@ export function rigScene(poses: readonly Pose[], props: readonly PropBox[] = [])
       const { front } = legAxes(pose, s);
       return foot[1] - ground < 0.1 && -front[1] > 0.5 && pose[`${s}Knee`][1] - ground < 0.065;
     });
-  return { props, flatFoot: { l: flat('l'), r: flat('r') } };
+  return { props, flatFoot: { l: flat('l'), r: flat('r') }, load };
 }
 
 /** Pontos do corpo humano para uma pose, e o giro de cada antebraço. */
-export function humanPoints(rig: Rig, pose: Pose, { props, flatFoot }: RigScene) {
+export function humanPoints(rig: Rig, pose: Pose, { props, flatFoot, load }: RigScene) {
   const flip = (v: V3): V3 => [v[0], v[1], -v[2]];
   const j = {} as Pose;
   for (const k of Object.keys(pose) as Joint[]) j[k] = flip(pose[k]);
@@ -280,6 +355,7 @@ export function humanPoints(rig: Rig, pose: Pose, { props, flatFoot }: RigScene)
   const twist = { l: 0, r: 0 };
   const low = torso(j.pelvis, j.chest, j.lHip, j.rHip);
   const high = torso(j.chest, j.neck, j.lShoulder, j.rShoulder);
+  const body = bodySurfaces(j, low, high);
 
   for (const s of SIDES) {
     // ── braço: o ombro desce com o braço para baixo e sobe com ele para o alto ──
@@ -289,8 +365,16 @@ export function humanPoints(rig: Rig, pose: Pose, { props, flatFoot }: RigScene)
     const normal = flip(contact.normal);
     const press = scale(normal, -0.015 * contact.weight);
     const shoulder = add(j[`${s}Shoulder`], drop);
-    const elbow = add(j[`${s}Elbow`], scale(add(drop, press), 0.5));
-    const hand = add(j[`${s}Hand`], press);
+    const o = s === 'l' ? 'r' : 'l';
+    const onBody = clearBody(
+      shoulder,
+      add(j[`${s}Elbow`], scale(add(drop, press), 0.5)),
+      add(j[`${s}Hand`], press),
+      body,
+      [capsule(j[`${o}Elbow`], j[`${o}Hand`], 0.04, 0.03), capsule(j[`${o}Shoulder`], j[`${o}Elbow`], 0.055, 0.045)],
+      contact.weight,
+    );
+    const { elbow, hand } = onBody;
     p[`${s}Shoulder`] = shoulder;
     p[`${s}Elbow`] = elbow;
     p[`${s}Hand`] = hand;
@@ -299,21 +383,44 @@ export function humanPoints(rig: Rig, pose: Pose, { props, flatFoot }: RigScene)
 
     const rest = rig.sides[s];
     const fore = frame(elbow, hand, elbowRef(high, s, shoulder, elbow, hand));
-    let tip = toWorld(fore, rest.tip);
+    const relaxed = frame(hand, add(hand, toWorld(fore, rest.tip)), toWorld(fore, rest.palm));
+    let tip = relaxed.y;
     let palm = toWorld(fore, rest.palm);
+    /** Vira a palma para o apoio, com os dedos em `tipTo`. */
+    const lay = (tipTo: V3, on: V3, weight: number) => {
+      const { axis, angle } = turnBetween(frame(hand, add(hand, tip), palm), frame(hand, add(hand, tipTo), neg(on)));
+      tip = rotate(tip, axis, angle * weight);
+      palm = rotate(palm, axis, angle * weight);
+    };
+    // No próprio corpo, os dedos seguem o antebraço; com carga, a palma olha para a outra mão.
+    const across = normalize(sub(j[`${s}Hand`], j[`${o}Hand`]));
+    if (load) lay(normalize(reject(add(fore.y, scale(high.fwd, 0.3)), across)), across, 1);
+    const along = reject(fore.y, onBody.normal);
+    const touch = load ? 0 : onBody.weight * smooth(0.2, 0.5, length(along));
+    if (touch > 0) lay(normalize(along), onBody.normal, touch);
     if (contact.weight > 0) {
       // Antebraço deitado: dedos seguem o antebraço. Em pé: dedos para a cabeça ou para a frente.
       const flat = reject(fore.y, normal);
-      const free = reject(add(high.up, scale(high.fwd, Math.max(0, high.up[1]))), normal);
+      const ahead = reject(add(high.up, scale(high.fwd, Math.max(0, high.up[1]))), normal);
       const w = smooth(0.6, 0.85, length(flat));
-      const tipTo = normalize(add(scale(normalize(flat), w), scale(normalize(free), 1 - w)));
-      const natural = frame(hand, add(hand, tip), palm);
-      const target = frame(hand, add(hand, tipTo), neg(normal));
-      const { axis, angle } = turnBetween(natural, target);
-      const turn = angle * contact.weight;
-      tip = rotate(tip, axis, turn);
-      palm = rotate(palm, axis, turn);
-      twist[s] = 2 * Math.atan2(Math.sin(turn / 2) * dot(axis, fore.y), Math.cos(turn / 2));
+      lay(normalize(add(scale(normalize(flat), w), scale(normalize(ahead), 1 - w))), normal, contact.weight);
+    }
+    // Dedos que entrariam no corpo dobram para fora.
+    let curled = false;
+    for (const near of body) {
+      for (const at of [0.5, 1]) {
+        const { gap, normal: away } = near(add(hand, scale(tip, rest.hand * at)));
+        const deficit = (FINGER_R - gap) * (1 - contact.weight);
+        if (deficit <= 0) continue;
+        const to = normalize(add(tip, scale(away, deficit / (rest.hand * at))));
+        palm = swing(palm, tip, to);
+        tip = to;
+        curled = true;
+      }
+    }
+    if (curled || load || touch > 0 || contact.weight > 0) {
+      const { axis, angle } = turnBetween(relaxed, frame(hand, add(hand, tip), palm));
+      twist[s] = 2 * Math.atan2(Math.sin(angle / 2) * dot(axis, fore.y), Math.cos(angle / 2));
     }
     p[`${s}HandTip`] = add(hand, scale(tip, rest.hand));
     p[`${s}Palm`] = add(hand, scale(palm, 0.1));
@@ -393,30 +500,4 @@ export function boneMatrices(rig: Rig, pose: Pose, scene: RigScene): number[][] 
   const { points, twist } = humanPoints(rig, pose, scene);
   const frames = framesOf(points, twist);
   return rig.names.map((n) => matrix(frames[n], n === 'head' ? 1 : frames[n].length / rig.frames[n].length));
-}
-
-// ───────────────────────── músculos em destaque ─────────────────────────
-/** Intensidade do destaque (0 a 1) de cada osso do modelo para as juntas ativas do passo. */
-export function boneHighlight(bone: BoneName, active: ReadonlySet<Joint>): number {
-  const both = (a: Joint, b: Joint) => (active.has(a) && active.has(b) ? 1 : 0);
-  const near = (a: Joint, b: Joint) => both(a, b) || (active.has(a) ? 0.45 : 0);
-  if (bone === 'pelvis') return Math.max(both('pelvis', 'chest'), 0.8 * both('pelvis', 'lHip'), 0.8 * both('pelvis', 'rHip'));
-  if (bone === 'chest') return near('chest', 'neck');
-  if (bone === 'neck' || bone === 'head') return 0;
-  const s = bone[0] as Side;
-  switch (bone.slice(1) as SideBone) {
-    case 'Collar':
-      return near(`${s}Shoulder`, 'neck');
-    case 'Shoulder':
-      return near(`${s}Shoulder`, `${s}Elbow`);
-    case 'Elbow':
-    case 'Wrist':
-      return both(`${s}Elbow`, `${s}Hand`);
-    case 'Hip':
-      return near(`${s}Hip`, `${s}Knee`);
-    case 'Knee':
-      return both(`${s}Knee`, `${s}Foot`);
-    default:
-      return 0;
-  }
 }
