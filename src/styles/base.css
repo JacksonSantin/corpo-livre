@@ -78,7 +78,6 @@
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 
   /* Bonecos 3D (lidas pelo renderer three.js) */
-  --figure-body: #eceaf6;
   --figure-active: var(--accent);
   --figure-iron: #2b2a36;
   --figure-strap: var(--amber);
@@ -130,7 +129,6 @@
   --amber-line: rgba(184, 110, 0, 0.28);
   --ring-track: rgba(24, 20, 56, 0.08);
 
-  --figure-body: #dcd9ea;
   --figure-iron: #3a3948;
   --figure-prop: #cbc7de;
   --figure-grid: #16142b;
@@ -666,7 +664,6 @@ svg {
   --rose-soft: rgba(255, 95, 143, 0.15);
   --accent-soft: rgba(255, 107, 61, 0.16);
   --accent-line: rgba(255, 107, 61, 0.36);
-  --figure-body: #eceaf6;
   --figure-grid: #ffffff;
 }
 

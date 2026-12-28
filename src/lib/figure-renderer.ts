@@ -7,21 +7,17 @@
 // three.js é carregado com import() dinâmico no primeiro uso.
 import type * as THREE_NS from 'three';
 import {
-  BONES,
-  HEAD_RADIUS,
-  JOINTS,
-  jointRadius,
   poseAt,
   type Figure,
   type Joint,
   type Pose,
   type V3,
 } from './body';
+import { boneHighlight, boneMatrices, createRig, restMatrices, rigScene, type Rig, type RigPoints, type RigScene } from './human-rig';
 
 type Three = typeof THREE_NS;
 
 interface Palette {
-  body: string;
   active: string;
   iron: string;
   strap: string;
@@ -29,21 +25,28 @@ interface Palette {
   grid: string;
 }
 
+/** Corpo do .glb: geometria compartilhada e ossos em repouso. */
+interface Human {
+  geometry: THREE_NS.BufferGeometry;
+  rig: Rig;
+  /** Osso de cada índice usado pela malha; -1 para os que só guardam pontos de referência. */
+  order: number[];
+  inverses: THREE_NS.Matrix4[];
+}
+
 interface Shared {
   THREE: Three;
   renderer: THREE_NS.WebGLRenderer;
   boneGeo: THREE_NS.CylinderGeometry;
-  /** Cilindros cônicos por razão de raios (topo/base), compartilhados entre figuras. */
-  taperGeos: Map<number, THREE_NS.CylinderGeometry>;
-  jointGeo: THREE_NS.SphereGeometry;
+  weightGeo: THREE_NS.SphereGeometry;
   boxGeo: THREE_NS.BoxGeometry;
   mats: {
-    body: THREE_NS.MeshStandardMaterial;
-    active: THREE_NS.MeshStandardMaterial;
     iron: THREE_NS.MeshStandardMaterial;
     strap: THREE_NS.MeshStandardMaterial;
     prop: THREE_NS.MeshStandardMaterial;
   };
+  human: Human;
+  activeColor: THREE_NS.Color;
   rig: THREE_NS.Group;
   sun: THREE_NS.DirectionalLight;
   ground: THREE_NS.Mesh;
@@ -51,6 +54,7 @@ interface Shared {
 }
 
 let threePromise: Promise<Three> | null = null;
+let humanPromise: Promise<Human> | null = null;
 let shared: Shared | null = null;
 let failed = false;
 
@@ -63,7 +67,6 @@ function readPalette(): Palette {
   const css = getComputedStyle(document.documentElement);
   const v = (name: string, fallback: string) => css.getPropertyValue(name).trim() || fallback;
   return {
-    body: v('--figure-body', '#eceaf6'),
     active: v('--figure-active', '#ff6b3d'),
     iron: v('--figure-iron', '#2a2f33'),
     strap: v('--figure-strap', '#ffbe4d'),
@@ -74,8 +77,7 @@ function readPalette(): Palette {
 
 function applyPalette(s: Shared) {
   const p = readPalette();
-  s.mats.body.color.set(p.body);
-  s.mats.active.color.set(p.active);
+  s.activeColor.set(p.active);
   s.mats.iron.color.set(p.iron);
   s.mats.strap.color.set(p.strap);
   s.mats.prop.color.set(p.prop);
@@ -83,7 +85,48 @@ function applyPalette(s: Shared) {
   gridMat.color.set(p.grid);
 }
 
-function createShared(THREE: Three): Shared {
+async function loadHuman(THREE: Three): Promise<Human> {
+  const { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js');
+  const gltf = await new GLTFLoader().loadAsync(new URL('../assets/human.glb', import.meta.url).href);
+  gltf.scene.updateMatrixWorld(true);
+  let mesh: THREE_NS.SkinnedMesh | undefined;
+  gltf.scene.traverse((o) => {
+    if ((o as THREE_NS.SkinnedMesh).isSkinnedMesh) mesh = o as THREE_NS.SkinnedMesh;
+  });
+  if (!mesh) throw new Error('Modelo humano sem esqueleto');
+  const rest = {} as Record<string, V3>;
+  for (const b of mesh.skeleton.bones) rest[b.name] = b.getWorldPosition(new THREE.Vector3()).toArray();
+  const rig = createRig(rest as RigPoints);
+  const matrices = restMatrices(rig);
+  const order = mesh.skeleton.bones.map((b) => (rig.names as string[]).indexOf(b.name));
+  const inverses = order.map((i) => (i < 0 ? new THREE.Matrix4() : new THREE.Matrix4().fromArray(matrices[i]).invert()));
+  return { geometry: mesh.geometry, rig, order, inverses };
+}
+
+/** Pele do boneco: cor por vértice do modelo, com os ossos ativos do passo puxados para o destaque. */
+function humanMaterial(s: Shared, active: { value: Float32Array }) {
+  const mat = new s.THREE.MeshStandardMaterial({ roughness: 0.62, vertexColors: true });
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uActive = active;
+    shader.uniforms.uActiveColor = { value: s.activeColor };
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', `#include <common>\nuniform float uActive[${active.value.length}];\nvarying float vActive;`)
+      .replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+        vActive = dot(skinWeight, vec4(uActive[int(skinIndex.x)], uActive[int(skinIndex.y)], uActive[int(skinIndex.z)], uActive[int(skinIndex.w)]));`,
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform vec3 uActiveColor;\nvarying float vActive;')
+      .replace(
+        '#include <color_fragment>',
+        '#include <color_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, uActiveColor, 0.72 * smoothstep(0.1, 0.9, vActive));',
+      );
+  };
+  return mat;
+}
+
+function createShared(THREE: Three, human: Human): Shared {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
   renderer.setPixelRatio(1);
   renderer.setClearColor(0x000000, 0);
@@ -94,8 +137,6 @@ function createShared(THREE: Three): Shared {
 
   const std = (roughness: number, metalness = 0) => new THREE.MeshStandardMaterial({ roughness, metalness });
   const mats = {
-    body: std(0.62),
-    active: std(0.5),
     iron: std(0.45, 0.6),
     strap: std(0.7),
     prop: std(0.9),
@@ -136,10 +177,11 @@ function createShared(THREE: Three): Shared {
     THREE,
     renderer,
     boneGeo: new THREE.CylinderGeometry(1, 1, 1, 20),
-    taperGeos: new Map(),
-    jointGeo: new THREE.SphereGeometry(1, 24, 16),
+    weightGeo: new THREE.SphereGeometry(1, 24, 16),
     boxGeo: new THREE.BoxGeometry(1, 1, 1),
     mats,
+    human,
+    activeColor: new THREE.Color(),
     rig,
     sun,
     ground,
@@ -159,9 +201,14 @@ async function getShared(): Promise<Shared> {
   if (failed) throw new Error('WebGL indisponível');
   if (shared) return shared;
   const THREE = await loadThree();
+  humanPromise ??= loadHuman(THREE);
+  const human = await humanPromise.catch((err: unknown) => {
+    humanPromise = null; // tenta de novo no próximo boneco
+    throw err;
+  });
   if (shared) return shared;
   try {
-    shared = createShared(THREE);
+    shared = createShared(THREE, human);
     return shared;
   } catch (err) {
     failed = true;
@@ -179,8 +226,10 @@ interface View {
   still: boolean;
   scene: THREE_NS.Scene;
   camera: THREE_NS.PerspectiveCamera;
-  bones: THREE_NS.Mesh[];
-  joints: Record<Joint, THREE_NS.Mesh>;
+  body: THREE_NS.SkinnedMesh;
+  rigScene: RigScene;
+  /** Destaque de cada osso (uniform do material). */
+  active: Float32Array;
   weights: THREE_NS.Mesh[];
   straps: THREE_NS.Mesh[];
   visible: boolean;
@@ -223,24 +272,15 @@ function buildScene(s: Shared, figure: Figure) {
     scene.add(m);
     return m;
   };
-  const bones = BONES.map((b) => {
-    const ratio = (b.radiusTo ?? b.radius) / b.radius;
-    if (Math.abs(ratio - 1) < 1e-3) return mesh(s.boneGeo, s.mats.body);
-    const key = Math.round(ratio * 1000);
-    let geo = s.taperGeos.get(key);
-    if (!geo) {
-      // topo = ponta `to` (o eixo +y aponta de `from` para `to`), base = `from`.
-      geo = new THREE.CylinderGeometry(ratio, 1, 1, 20);
-      s.taperGeos.set(key, geo);
-    }
-    return mesh(geo, s.mats.body);
-  });
-  const joints = {} as Record<Joint, THREE_NS.Mesh>;
-  for (const j of JOINTS) {
-    joints[j] = mesh(s.jointGeo, s.mats.body);
-    const r = jointRadius(j);
-    joints[j].scale.setScalar(r);
-  }
+  const { human } = s;
+  const active = new Float32Array(human.order.length);
+  const body = new THREE.SkinnedMesh(human.geometry, humanMaterial(s, { value: active }));
+  // Os ossos ficam fora da cena: updateMeshes escreve matrixWorld direto.
+  body.bind(new THREE.Skeleton(human.order.map(() => new THREE.Bone()), human.inverses), new THREE.Matrix4());
+  body.frustumCulled = false;
+  body.castShadow = true;
+  body.receiveShadow = true;
+  scene.add(body);
   const tmp = new THREE.Vector3();
   for (const box of figure.props) {
     const m = mesh(s.boxGeo, s.mats.prop);
@@ -249,12 +289,17 @@ function buildScene(s: Shared, figure: Figure) {
     m.scale.set(box.size[0], box.size[1], box.size[2]);
   }
   const camera = new THREE.PerspectiveCamera(32, 1, 0.05, 40);
-  return { scene, bones, joints, camera };
+  return { scene, body, active, camera };
 }
 
-function placeCylinder(m: THREE_NS.Mesh, a: V3, b: V3, radius: number, tmpA: THREE_NS.Vector3, tmpB: THREE_NS.Vector3, up: THREE_NS.Vector3) {
-  toThree(a, tmpA);
-  toThree(b, tmpB);
+/** Onde um objeto prende no corpo: na palma (a `out` metros dela) para as mãos; na junta para o resto. */
+function gripPoint(s: Shared, matrices: number[][], pose: Pose, joint: Joint, out: number, target: THREE_NS.Vector3) {
+  const hand = joint === 'lHand' || joint === 'rHand' ? s.human.rig.names.indexOf(joint) : -1;
+  if (hand < 0) return toThree(pose[joint], target);
+  return target.set(0, 0.085, out).applyMatrix4(new s.THREE.Matrix4().fromArray(matrices[hand]));
+}
+
+function placeCylinder(m: THREE_NS.Mesh, tmpA: THREE_NS.Vector3, tmpB: THREE_NS.Vector3, radius: number, up: THREE_NS.Vector3) {
   const len = tmpA.distanceTo(tmpB);
   m.position.copy(tmpA).add(tmpB).multiplyScalar(0.5);
   if (len > 1e-6) m.quaternion.setFromUnitVectors(up, tmpB.sub(tmpA).divideScalar(len));
@@ -269,22 +314,18 @@ function updateMeshes(s: Shared, view: View, pose: Pose, stepIndex: number) {
   const tmpB = new THREE.Vector3();
   const up = new THREE.Vector3(0, 1, 0);
 
-  BONES.forEach((bone, i) => {
-    const m = view.bones[i];
-    placeCylinder(m, pose[bone.from], pose[bone.to], bone.radius, tmpA, tmpB, up);
-    m.material = active.has(bone.from) && active.has(bone.to) ? s.mats.active : s.mats.body;
+  const { rig, order } = s.human;
+  const matrices = boneMatrices(rig, pose, view.rigScene);
+  order.forEach((bone, i) => {
+    if (bone < 0) return;
+    view.body.skeleton.bones[i].matrixWorld.fromArray(matrices[bone]);
+    view.active[i] = boneHighlight(rig.names[bone], active);
   });
-  for (const j of JOINTS) {
-    const m = view.joints[j];
-    toThree(pose[j], m.position);
-    m.material = active.has(j) ? s.mats.active : s.mats.body;
-    if (j === 'head') m.scale.setScalar(HEAD_RADIUS);
-  }
 
   // Pesos: esferas de ferro logo abaixo das juntas em `holds`.
   const holds = step.holds ?? [];
   while (view.weights.length < holds.length) {
-    const w = new THREE.Mesh(s.jointGeo, s.mats.iron);
+    const w = new THREE.Mesh(s.weightGeo, s.mats.iron);
     w.castShadow = true;
     w.scale.setScalar(0.075);
     view.scene.add(w);
@@ -293,8 +334,7 @@ function updateMeshes(s: Shared, view: View, pose: Pose, stepIndex: number) {
   view.weights.forEach((w, i) => {
     w.visible = i < holds.length;
     if (w.visible) {
-      const p = pose[holds[i]];
-      toThree([p[0], p[1] - 0.06, p[2]], w.position);
+      gripPoint(s, matrices, pose, holds[i], 0.09, w.position);
     }
   });
 
@@ -310,8 +350,10 @@ function updateMeshes(s: Shared, view: View, pose: Pose, stepIndex: number) {
     st.visible = i < straps.length;
     if (st.visible) {
       const strap = straps[i];
-      const to = typeof strap.to === 'string' ? pose[strap.to] : strap.to;
-      placeCylinder(st, pose[strap.from], to, 0.012, tmpA, tmpB, up);
+      gripPoint(s, matrices, pose, strap.from, 0.015, tmpA);
+      if (typeof strap.to === 'string') gripPoint(s, matrices, pose, strap.to, 0.015, tmpB);
+      else toThree(strap.to, tmpB);
+      placeCylinder(st, tmpA, tmpB, 0.012, up);
     }
   });
 }
@@ -412,7 +454,7 @@ export async function createFigureView(canvas: HTMLCanvasElement, figure: Figure
   const s = await getShared();
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas 2D indisponível');
-  const { scene, bones, joints, camera } = buildScene(s, figure);
+  const { scene, body, active, camera } = buildScene(s, figure);
   const view: View = {
     canvas,
     ctx,
@@ -420,8 +462,9 @@ export async function createFigureView(canvas: HTMLCanvasElement, figure: Figure
     still: !!opts.still,
     scene,
     camera,
-    bones,
-    joints,
+    body,
+    rigScene: rigScene(figure.steps.map((st) => st.pose), figure.props),
+    active,
     weights: [],
     straps: [],
     visible: false,
@@ -456,7 +499,9 @@ export async function createFigureView(canvas: HTMLCanvasElement, figure: Figure
     dispose() {
       views.delete(view);
       if (s.rig.parent === view.scene) view.scene.remove(s.rig);
-      // Geometrias e materiais são compartilhados: só a cena sai de cena.
+      // Geometrias e os outros materiais são compartilhados.
+      view.body.skeleton.dispose();
+      (view.body.material as THREE_NS.Material).dispose();
       view.scene.clear();
     },
   };

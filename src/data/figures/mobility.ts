@@ -124,6 +124,7 @@ function hipStep(az: number, caption: string): StepSpec {
     body: {
       pelvis: [r * Math.cos(a), 0.885, r * Math.sin(a)],
       trunk: [172, az + 180],
+      roll: -(az + 180), // o tronco inclina sem virar o corpo: o quadril segue de frente
       lArm: HANDS_HIPS_L,
       rArm: HANDS_HIPS_R,
       ...HIP_FEET,

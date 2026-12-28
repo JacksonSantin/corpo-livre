@@ -56,7 +56,9 @@ Os nomes antigos (`--card`, `--blue`, `--orange`, `--pink`…) continuam funcion
 
 ## Boneco 3D
 
-As cores vêm das variáveis `--figure-*`, que o renderer relê quando o tema muda. As partes do corpo em destaque usam `--accent`. Dentro de `.dark-card` o corpo fica sempre claro.
+O corpo é um modelo humano (`src/assets/human.glb`), com pele, cabelo e calção em cor por vértice, iguais nos dois temas. As cores do cenário e do destaque vêm das variáveis `--figure-*`, que o renderer relê quando o tema muda. Os músculos trabalhados são tingidos com `--accent`.
+
+Para mudar o corpo ou as cores dele, edite `scripts/blender/build-human.py` e gere o arquivo de novo (o comando está no topo do script).
 
 ## Regras de implementação
 
